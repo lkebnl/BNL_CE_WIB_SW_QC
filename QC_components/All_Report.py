@@ -6,6 +6,7 @@ import QC_components.qc_log as log
 import subprocess
 import matplotlib.pyplot as plt
 from tabulate import tabulate
+import QC_components.report_style as rs
 
 def dict_to_markdown_table(dictionary, KEY = "KEY", VALUE = "RECORD"):
     # 获取字典的键和值
@@ -295,7 +296,7 @@ def section_report(datareport, fembs, fembNo, fembsName):
 #   Start Markdown
 
         print(Status)
-        if Status:
+        if Status == 'P':
             print("\033[32m" + "The FEMB {} PASS the ITEM {} QC test".format(fembsName['femb%d' % ifemb], *log.test_label) + "\033[0m")
         else:
             print("\033[31m" + "The FEMB {} fail the ITEM {} QC test".format(fembsName['femb%d' % ifemb], *log.test_label) + "\033[0m")
@@ -303,138 +304,15 @@ def section_report(datareport, fembs, fembNo, fembsName):
         fpmd = datareport[ifemb] + 'report_FEMB_{}_t{}_{}_S{}.md'.format(fembNo['femb%d' % ifemb], *log.test_label, Status, ifemb)
         print(datareport[ifemb])
         with open(fpmd, 'w', encoding = "utf-8") as file:
-            # file.write('')
-            file.write('\n')
-            file.write('\n')
-            file.write('# ' + summary + '\n')
-            file.write('\n')
-            file.write('\n')
-# Title     FEMB ID
-# 00        Print <Input Information>
-            file.write('## INPUT INFORMATION &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; {}'.format(fembsName['femb%d' % ifemb]) + '\n')
-            info = dict_to_markdown_table(log.report_log00, VALUE="Horizontal")
-            file.write(info + '\n')
-
-            file.write('## Test Content' + '\n')
-
-
-##  Content Pages ================================================
-
-            if 1 in log.test_label:
-                if check_status01:
-                    Item01 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_01 POWER CONSUMPTION' + '&nbsp;&nbsp;&nbsp;&nbsp; < Pass >' + '</span>'
-                else:
-                    Item01 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_01 POWER CONSUMPTION' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail >' + '</span>'
-                file.write('[Chapter_1](#item1)' + Item01 + '\n\n')
-
-            if 2 in log.test_label:
-                if check_status02:
-                    Item02 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_02 POWER CYCLE' + '&nbsp;&nbsp;&nbsp;&nbsp; < Pass >' + '</span>'
-                else:
-                    Item02 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_02 POWER CYCLE' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail >' + '</span>'
-                file.write('[Chapter_2](#item2)' + Item02 + '\n\n')
-
-            if 3 in log.test_label:
-                if check_status03:
-                    Item03 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_03 FE Pulse Response at Different Leakage Current Setting' + '&nbsp;&nbsp;&nbsp;&nbsp; < Pass >' + '</span>'
-                else:
-                    Item03 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_03 FE Pulse Response at Different Leakage Current Setting' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail >' + '</span>'
-                file.write('[Chapter_3](#item3)' + Item03 + '\n\n')
-
-            if 4 in log.test_label:
-                if check_status04:
-                    Item04 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_04 Whole Pulse Response' + '&nbsp;&nbsp;&nbsp;&nbsp; < Pass >' + '</span>'
-                else:
-                    Item04 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_04 Whole Pulse Response' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail >' + '</span>'
-                file.write('[Chapter_4](#item4)' + Item04 + '\n\n')
-
-            if 5 in log.test_label:
-                if check_status05:
-                    Item05 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_05 RMS Evaluation' + '&nbsp;&nbsp;&nbsp;&nbsp; < Pass >' + '</span>'
-                else:
-                    Item05 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_05 RMS Evaluation' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail >' + '</span>'
-                file.write('[Chapter_5](#item5)' + Item05 + '\n\n')
-
-            if 6 in log.test_label:
-                if check_status06:
-                    Item06 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_06 Cali_1 configuration SE 200 mV' + '&nbsp;&nbsp;&nbsp;&nbsp; < Pass >' + '</span>'
-                else:
-                    Item06 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_06 Cali_1 configuration SE 200 mV' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail >' + '</span>'
-                file.write('[Chapter_6](#item6)' + Item06 + '\n\n')
-
-            if 7 in log.test_label:
-                if check_status07:
-                    Item07 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_07 Cali_2 configuration SE 900 mV' + '&nbsp;&nbsp;&nbsp;&nbsp; < Pass >' + '</span>'
-                else:
-                    Item07 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_07 Cali_2 configuration SE 900 mV' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail >' + '</span>'
-                file.write('[Chapter_7](#item7)' + Item07 + '\n\n')
-
-            if 8 in log.test_label:
-                if check_status08:
-                    Item08 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_08 Cali_3 SGP1 SE 200 mV' + '&nbsp;&nbsp;&nbsp;&nbsp; < Pass >' + '</span>'
-                else:
-                    Item08 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_08 Cali_3 SGP1 SE 200 mV' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail >' + '</span>'
-                file.write('[Chapter_8](#item8)' + Item08 + '\n\n')
-
-            if 9 in log.test_label:
-                if check_status09:
-                    Item09 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_09 Cali_4 SGP1 SE 900 mV' + '&nbsp;&nbsp;&nbsp;&nbsp; < Pass >' + '</span>'
-                else:
-                    Item09 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_09 Cali_4 SGP1 SE 900 mV' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail >' + '</span>'
-                file.write('[Chapter_9](#item9)' + Item09 + '\n\n')
-
-            if 10 in log.test_label:
-                if check_status10:
-                    Item10 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_10 FE Monitor via WIB ADC' + '&nbsp;&nbsp;&nbsp;&nbsp; < Pass >' + '</span>'
-                else:
-                    Item10 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_10 FE Monitor via WIB ADC' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail >' + '</span>'
-                file.write('[Chapter_10](#item10)' + Item10 + '\n\n')
-
-            if 11 in log.test_label:
-                if check_status11:
-                    Item11 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_11 FE DAC Linearity Monitor via WIB ADC' + '&nbsp;&nbsp;&nbsp;&nbsp; < Pass >' + '</span>'
-                else:
-                    Item11 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_11 FE DAC Linearity Monitor via WIB ADC' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail >' + '</span>'
-                file.write('[Chapter_11](#item11)' + Item11 + '\n\n')
-
-            if 12 in log.test_label:
-                if check_status12:
-                    Item12 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_12 ColdADC ref_voltage Linearity' + '&nbsp;&nbsp;&nbsp;&nbsp; < Pass >' + '</span>'
-                else:
-                    Item12 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_12 ColdADC ref_voltage Linearity' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail >' + '</span>'
-                file.write('[Chapter_12](#item12)' + Item12 + '\n\n')
-            if 13 in log.test_label:
-                if check_status13:
-                    Item13 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_13 External Pulse Calibration 900mV baseline' + '&nbsp;&nbsp;&nbsp;&nbsp; < Pass >' + '</span>'
-                else:
-                    Item13 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_13 External Pulse Calibration 900mV baseline' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail >' + '</span>'
-                file.write('[Chapter_13](#item13)' + Item13 + '\n\n')
-            if 14 in log.test_label:
-                if check_status14:
-                    Item14 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_14 External Pulse Calibration 200mV baseline' + '&nbsp;&nbsp;&nbsp;&nbsp; < Pass >' + '</span>'
-                else:
-                    Item14 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_14 External Pulse Calibration 200mV baseline' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail >' + '</span>'
-                file.write('[Chapter_14](#item14)' + Item14 + '\n\n')
-
-            if 15 in log.test_label:
-                if check_status15:
-                    Item15 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_15 ColdADC_sync_pat_report' + '&nbsp;&nbsp;&nbsp;&nbsp; < Pass >' + '</span>'
-                else:
-                    Item15 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_15 ColdADC_sync_pat_report' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail >' + '</span>'
-                file.write('[Chapter_15](#item15)' + Item15 + '\n\n')
-            if 16 in log.test_label:
-                if check_status16:
-                    Item16 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_16 PLL_scan_report' + '&nbsp;&nbsp;&nbsp;&nbsp; < Pass >' + '</span>'
-                else:
-                    Item16 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_16 PLL_scan_report' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail >' + '</span>'
-                file.write('[Chapter_16](#item16)' + Item16 + '\n\n')
-            if 17 in log.test_label:
-                if check_status17:
-                    Item17 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_17 Regulator Output Monitor' + '&nbsp;&nbsp;&nbsp;&nbsp; < Pass >' + '</span>'
-                else:
-                    Item17 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_17 Regulator Output Monitor' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail >' + '</span>'
-                file.write('[Chapter_17](#item17)' + Item17 + '\n\n')
-            file.write("------\n")
+            # status of every chapter in this report (True / False)
+            _loc = locals()
+            statuses = {n: _loc['check_status%02d' % n] for n in sorted(set(log.test_label))}
+            if len(statuses) == 1:
+                title = 'Item {} {}'.format(list(statuses)[0], rs.ITEM_TITLES.get(list(statuses)[0], ''))
+            else:
+                title = 'Quality Control'
+            file.write(rs.report_header(title, fembsName['femb%d' % ifemb], ifemb, log.report_log00, all_true))
+            file.write(rs.item_summary_table([(n, st, '#item%d' % n, '') for n, st in statuses.items()]))
 
             if 1 in log.test_label:
                 file.write('<img src="./PWR_Meas/Power_Total.png" alt="picture" height="250">' + "\n\n")  # width="200"
@@ -444,18 +322,17 @@ def section_report(datareport, fembs, fembNo, fembsName):
             # if 11 in log.test_label:
             #     file.write('<img src="./{}/mon_LArASIC_DAC_25mVfC.png" alt="picture" height="250">'.format(log.item11) + "\n\n")  # width="200"
 
-            file.write("------\n")
+            file.write('\n---\n\n')
 ##  Detail Pages ================================================
 
 # 01        Print <Power Consumption>
             if 1 in log.test_label:
                 if check_status01:
-                    Head01 = '### ' + '</span>' + '<span id="item1"> Chapter_1 </span>'  + '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'ITEM_01_POWER_CONSUMPTION' + '    < Pass >' + '</span>' + '\n'
+                    Head01 = rs.chapter_heading(1, check_status01)
                 else:
-                    Head01 = '### ' + '</span>' + '<span id="item1"> Chapter_1 </span>'  + '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'ITEM_01_POWER_CONSUMPTION' + '    < Fail >' + '</span>'  + '\n'
+                    Head01 = rs.chapter_heading(1, check_status01)
                 file.write(Head01 + '\n')
-                file.write("------\n")
-                file.write('### 1_1 &nbsp;&nbsp;&nbsp;&nbsp; Power Measurement'  + '\n')
+                file.write('### 1.1 Power Measurement'  + '\n')
                 info = dict_to_markdown_table(log.report_log01_11[femb_id], KEY = "SE OFF [SDF = 0; SDD = 0]", VALUE="PWRVALUE")
                 file.write(info + '\n')
 
@@ -465,7 +342,7 @@ def section_report(datareport, fembs, fembNo, fembsName):
                 info = dict_to_markdown_table(log.report_log01_31[femb_id], KEY = "DIFF [SDF = 0; SDD = 1]", VALUE="PWRVALUE")
                 file.write(info + '\n')
 
-                file.write('### 1_2 &nbsp;&nbsp;&nbsp;&nbsp; LDO Measurement / mV' + '\n')
+                file.write('### 1.2 LDO Measurement / mV' + '\n')
                 file.write('<div style = "display: flex; justify-content: space-between;">'+'\n\n')
                 info = dict_to_markdown_table(log.report_log01_13[femb_id], KEY="SE OFF [SDF = 0; SDD = 0]", VALUE = "Rail")
                 file.write(info + '\n\n')
@@ -475,7 +352,7 @@ def section_report(datareport, fembs, fembNo, fembsName):
                 file.write(info + '\n\n')
                 file.write('</div>' + '\n\n')
 
-                file.write('### 1_3 &nbsp;&nbsp;&nbsp;&nbsp; Initial Pulse Response' + '\n')
+                file.write('### 1.3 Initial Pulse Response' + '\n')
                 file.write('<div style = "display: flex; justify-content: space-between;">' + '\n\n')
                 info = dict_to_markdown_table(log.report_log01_12[femb_id], KEY="SE OFF [SDF = 0; SDD = 0]", VALUE = "Pulse")
                 file.write(info + '\n\n')
@@ -492,44 +369,42 @@ def section_report(datareport, fembs, fembNo, fembsName):
 
             if 2 in log.test_label:
                 if check_status02:
-                    Head02 = '### ' + '</span>' + '<span id="item2"> Chapter_2 </span>'  + '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'ITEM_02_POWER_CYCLE' + '    < Pass >' + '</span>' + '\n'
+                    Head02 = rs.chapter_heading(2, check_status02)
                 else:
-                    Head02 = '### ' + '</span>' + '<span id="item2"> Chapter_2 </span>'  + '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'ITEM_02_POWER_CYCLE' + '    < Fail >' + '</span>'  + '\n'
+                    Head02 = rs.chapter_heading(2, check_status02)
                 file.write(Head02 + '\n')
-                file.write("------\n")
-                file.write('### 2_01 cycle0_SE DAC = 0' + '\n')
-                file.write('### 1_1 &nbsp;&nbsp;&nbsp;&nbsp; Power Measurement' + '\n')
+                file.write('### 2.01 cycle0_SE DAC = 0' + '\n')
+                file.write('### 1.1 Power Measurement' + '\n')
                 info = dict_to_markdown_table(log.tmp_log02_01[femb_id], KEY="SE OFF [SDF = 0; SDD = 0]", VALUE="PWRVALUE")
                 file.write(info + '\n')
                 file.write("![ped](./PWR_Cycle/Pulse_PWR_cycle0_SE_200mVBL_14_0mVfC_2_0us_0x20_pulse.png)" + "\n\n")
-                file.write('### 2_02 cycle1_SE DAC = 0' + '\n')
-                file.write('### 1_2 &nbsp;&nbsp;&nbsp;&nbsp; Power Measurement' + '\n')
+                file.write('### 2.02 cycle1_SE DAC = 0' + '\n')
+                file.write('### 1.2 Power Measurement' + '\n')
                 info = dict_to_markdown_table(log.tmp_log02_02[femb_id], KEY="SE OFF [SDF = 0; SDD = 0]", VALUE="PWRVALUE")
                 file.write(info + '\n')
                 file.write("![ped](./PWR_Cycle/Pulse_PWR_cycle1_SE_200mVBL_14_0mVfC_2_0us_0x20_pulse.png)" + "\n\n")
-                file.write('### 2_03 cycle2_SE DAC = 0' + '\n')
-                file.write('### 1_3 &nbsp;&nbsp;&nbsp;&nbsp; Power Measurement' + '\n')
+                file.write('### 2.03 cycle2_SE DAC = 0' + '\n')
+                file.write('### 1.3 Power Measurement' + '\n')
                 info = dict_to_markdown_table(log.tmp_log02_03[femb_id], KEY="SE OFF [SDF = 0; SDD = 0]", VALUE="PWRVALUE")
                 file.write(info + '\n')
                 file.write("![ped](./PWR_Cycle/Pulse_PWR_cycle2_SE_200mVBL_14_0mVfC_2_0us_0x20_pulse.png)" + "\n\n")
-                file.write('### 2_04 SE_SDF' + '\n')
-                file.write('### 1_3 &nbsp;&nbsp;&nbsp;&nbsp; Power Measurement' + '\n')
+                file.write('### 2.04 SE_SDF' + '\n')
+                file.write('### 1.3 Power Measurement' + '\n')
                 info = dict_to_markdown_table(log.tmp_log02_04[femb_id], KEY="SE ON [SDF = 1; SDD = 0]", VALUE="PWRVALUE")
                 file.write(info + '\n')
                 file.write("![ped](./PWR_Cycle/pulse_PWR_SE_SDF_200mVBL_14_0mVfC_2_0us.png)" + "\n\n")
-                file.write('### 2_05 DIFF' + '\n')
-                file.write('### 1_3 &nbsp;&nbsp;&nbsp;&nbsp; Power Measurement' + '\n')
+                file.write('### 2.05 DIFF' + '\n')
+                file.write('### 1.3 Power Measurement' + '\n')
                 info = dict_to_markdown_table(log.tmp_log02_05[femb_id], KEY="DIFF [SDF = 0; SDD = 1]", VALUE="PWRVALUE")
                 file.write(info + '\n')
                 file.write("![ped](./PWR_Cycle/pulse_PWR_DIFF_200mVBL_14_0mVfC_2_0us.png)" + "\n\n")
 # 03
             if 3 in log.test_label:
                 if check_status03:
-                    Head03 = '### ' + '</span>' + '<span id="item3"> Chapter_3 </span>'  + '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'ITEM 03 FE Pulse Response at Different Leakage Current Setting' + '    < Pass >' + '</span>'  + '\n'
+                    Head03 = rs.chapter_heading(3, check_status03)
                 else:
-                    Head03 = '### ' + '</span>' + '<span id="item3"> Chapter_3 </span>'  + '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'ITEM 03 FE Pulse Response at Different Leakage Current Setting' + '    < Fail >' + '</span>'  + '\n'
+                    Head03 = rs.chapter_heading(3, check_status03)
                 file.write(Head03 + '\n')
-                file.write("------\n")
                 file.write("![ped](./Leakage_Current/LC_pulse.png)" + "\n\n")
 
                 log.check_log03_table_01[femb_id]['title'] = " | FE Leakage <bar> Current | 100 pA | 500 pA | 1 nA | 5 nA | \n"
@@ -547,25 +422,25 @@ def section_report(datareport, fembs, fembNo, fembsName):
                 # file.write(log.check_log03_table_01[femb_id]['npk_err'] + '\n')
                 file.write('<details>' + '\n\n')
                 file.write("------\n")
-                file.write('### 3_01 FE Leakage Current = 100 pA' + '\n')
+                file.write('### 3.01 FE Leakage Current = 100 pA' + '\n')
                 info = dict_to_markdown_table(log.report_log03_02[femb_id], VALUE="Horizontal")
                 file.write(info + '\n')
                 file.write("![ped](./Leakage_Current/pulse_LC_SE_200mVBL_14_0mVfC_2_0us_0x20_100pA.png)" + "\n")
 
                 file.write("------\n")
-                file.write('### 3_02 FE Leakage Current = 500 pA' + '\n')
+                file.write('### 3.02 FE Leakage Current = 500 pA' + '\n')
                 info = dict_to_markdown_table(log.report_log03_01[femb_id], VALUE="Horizontal")
                 file.write(info + '\n')
                 file.write("![ped](./Leakage_Current/pulse_LC_SE_200mVBL_14_0mVfC_2_0us_0x20_500pA.png)" + "\n")
 
                 file.write("------\n")
-                file.write('### 3_03 FE Leakage Current = 1 nA' + '\n')
+                file.write('### 3.03 FE Leakage Current = 1 nA' + '\n')
                 info = dict_to_markdown_table(log.report_log03_04[femb_id], VALUE="Horizontal")
                 file.write(info + '\n')
                 file.write("![ped](./Leakage_Current/pulse_LC_SE_200mVBL_14_0mVfC_2_0us_0x20_1nA.png)" + "\n")
 
                 file.write("------\n")
-                file.write('### 3_04 FE Leakage Current = 5 nA' + '\n')
+                file.write('### 3.04 FE Leakage Current = 5 nA' + '\n')
                 info = dict_to_markdown_table(log.report_log03_03[femb_id], VALUE="Horizontal")
                 file.write(info + '\n')
                 file.write("![ped](./Leakage_Current/pulse_LC_SE_200mVBL_14_0mVfC_2_0us_0x20_5nA.png)" + "\n")
@@ -582,11 +457,10 @@ def section_report(datareport, fembs, fembNo, fembsName):
 # 04        print <Check Pulse>
             if 4 in log.test_label:
                 if check_status04:
-                    Head04 = '### ' + '</span>' + '<span id="item4"> Chapter_4 </span>'  + '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'ITEM 04 Pulse Response' + '    < Pass >' + '</span>'  + '\n'
+                    Head04 = rs.chapter_heading(4, check_status04)
                 else:
-                    Head04 = '### ' + '</span>' + '<span id="item4"> Chapter_4 </span>'  + '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'ITEM 04 Pulse Response' + '    < Fail >' + '</span>'  + '\n'
+                    Head04 = rs.chapter_heading(4, check_status04)
                 file.write(Head04 + '\n')
-                file.write("------\n")
                 # SE 200 mV
                 file.write('<img src="./CHK/SE_200_Gain_Pulse_ErrorBar.png" alt="picture" height="350">' + "\n")  # width="200"
                 file.write('<details>' + '\n\n')
@@ -771,16 +645,22 @@ def section_report(datareport, fembs, fembNo, fembsName):
 # 05        RMS configuration
             if 5 in log.test_label:
                 if check_status05 == True:
-                    file.write('### ' + '</span>' + '<span id="item5"> Chapter_5 </span>'  + '&nbsp;&nbsp;&nbsp;&nbsp; <span style = "color : green;">' + "Noise Evaluation"  + '    < Pass >' + '</span>' + '\n')
+                    file.write(rs.chapter_heading(5, check_status05))
                     if log.report_log05_warning[ifemb]:
                         file.write('\n> **Warning**: the following channels show elevated noise in a single configuration only — treated as pass:\n\n')
                         for ch, fname in sorted(log.report_log05_warning[ifemb].items()):
                             file.write('> - Ch {:3d} &nbsp; `{}`\n'.format(ch, fname))
                         file.write('\n')
                 else:
-                    file.write('### ' + '</span>' + '<span id="item5"> Chapter_5 </span>'  + '&nbsp;&nbsp;&nbsp;&nbsp; <span style = "color : red;">' + "Noise Evaluation" + '    < Fail >' + '</span>'  + '\n')
-                    file.write(str(log.report_log0500[ifemb]['Issue List']) + '\n\n')
-                file.write('#### 5.1 Test Conditions & Criteria' + '\n\n')
+                    file.write(rs.chapter_heading(5, check_status05))
+                    _issue = log.report_log0500[ifemb]['Issue List']
+                    if _issue and len(_issue) == 2 and _issue[0]:
+                        file.write('\n> **Failed channels** (out of range in >= 2 configurations): {}\n>\n'
+                                   '> **ASIC**: {}\n\n'.format(', '.join(str(c) for c in _issue[0]),
+                                                              ', '.join(str(c) for c in sorted(set(_issue[1])))))
+                    else:
+                        file.write('\n> **Issue list:** {}\n\n'.format(_issue))
+                file.write('### 5.1 Test Conditions & Criteria' + '\n\n')
                 file.write('| Parameter | Setting |\n|---|---|\n')
                 file.write('| Baseline | 200 mV, 900 mV |\n')
                 file.write('| Gain | 4.7 / 7.8 / 14 / 25 mV/fC |\n')
@@ -789,7 +669,7 @@ def section_report(datareport, fembs, fembNo, fembsName):
                 file.write('| RMS criterion | channel RMS within ±60 % of the FEMB mean for that configuration |\n')
                 file.write('| Decision | channel out of range in 1 configuration = Warning (pass); in >= 2 configurations = Fail |\n')
                 file.write('| Exempt | SELC 5 nA, SE ON 4.7 mV/fC (not checked) |\n\n')
-                file.write('#### 5.2 Noise Summary' + '\n\n')
+                file.write('### 5.2 Noise Summary' + '\n\n')
                 file.write('<img src="./{}/SE_200_900_mV_RMS_ErrorBar.png" alt="picture" height="350">'.format(log.item05) + "\n\n")  # width="200"
                 file.write('*Fig. 5-1: SE OFF, mean RMS ± std vs. peaking time (solid = 200 mV BL, dashed = 900 mV BL)*\n\n')
                 file.write('<img src="./{}/SEON_DIFF_200_900_mV_RMS_ErrorBar.png" alt="picture" height="350">'.format(log.item05) + "\n\n")  # width="200"
@@ -798,21 +678,21 @@ def section_report(datareport, fembs, fembNo, fembsName):
                 file.write('*Fig. 5-3: SE OFF 200 mV BL, 14 mV/fC, 2 us, mean RMS ± std vs. leakage current*\n\n')
                 file.write('<details>' + '\n\n')
                 file.write('<summary>Detail: per-configuration results and channel plots</summary>' + '\n\n')
-                file.write('#### 5.3 Result Matrix, 200 mV BL' + '\n\n')
+                file.write('### 5.3 Result Matrix, 200 mV BL' + '\n\n')
                 file.write('*Table 5-1: red = fail, orange = warning*\n\n')
                 info = dict_to_markdown_table(log.report_log05_table[femb_id], VALUE="RMS")
                 file.write(info + '\n')
-                file.write('#### 5.4 Result Matrix, 900 mV BL' + '\n\n')
+                file.write('### 5.4 Result Matrix, 900 mV BL' + '\n\n')
                 file.write('*Table 5-2: red = fail, orange = warning*\n\n')
                 info = dict_to_markdown_table(log.report_log05_table2[femb_id], VALUE="RMS")
                 file.write(info + '\n')
-                file.write('#### 5.5 RMS Noise vs. Channel, 200 mV BL' + '\n\n')
+                file.write('### 5.5 RMS Noise vs. Channel, 200 mV BL' + '\n\n')
                 file.write("![ped](./{}/200mV_All_Configuration.png)".format(log.item05) + "\n\n")
                 file.write('*Fig. 5-4: per-channel RMS, all 200 mV BL configurations; color = gain, × = fail channel, △ = warning channel*\n\n')
-                file.write('#### 5.6 RMS Noise vs. Channel, 900 mV BL' + '\n\n')
+                file.write('### 5.6 RMS Noise vs. Channel, 900 mV BL' + '\n\n')
                 file.write("![ped](./{}/900mV_All_Configuration.png)".format(log.item05) + "\n\n")
                 file.write('*Fig. 5-5: per-channel RMS, all 900 mV BL configurations; color = gain, × = fail channel, △ = warning channel*\n\n')
-                file.write('#### 5.7 Noise Report' + '\n\n')
+                file.write('### 5.7 Noise Report' + '\n\n')
                 file.write("[PDF](./{}/report.pdf)".format(log.item05) + "\n")
                 file.write('</details>' + '\n\n')
 
@@ -824,14 +704,14 @@ def section_report(datareport, fembs, fembNo, fembsName):
             # DIFF  200 mVBL    14 mVfC     2 us
             if 6 in log.test_label:
                 if check_status06:
-                    Head06 = '### ' + '</span>' + '<span id="item6"> Chapter_6 </span>' + '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'ITEM_06_Cali_1 SE_OFF 200' + '    < Pass >' + '</span>' + '\n'
+                    Head06 = rs.chapter_heading(6, check_status06)
                 else:
-                    Head06 = '### ' + '</span>' + '<span id="item6"> Chapter_6 </span>' + '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'ITEM_06_Cali_1 SE_OFF 200' + '    < Fail >' + '</span>' + '\n'
+                    Head06 = rs.chapter_heading(6, check_status06)
 
                 file.write(Head06 + '\n')
                 file.write("![ped](./{}/Cali1.png)".format(log.item062) + "\n\n")
 
-                file.write('### 6_1 Calibration SE 200 mVBL    4_7 mVfC    2 us' + '\n')
+                file.write('### 6.1 Calibration SE 200 mVBL    4_7 mVfC    2 us' + '\n')
                 file.write('<img src="./{}/enc_200mVBL_4_7mVfC_2_0us.png" alt="picture" height="230">'.format(
                     log.item061) + "\n")  # width="200"
                 file.write('<img src="./{}/Line_range_200mVBL_4_7mVfC_2_0us.png" alt="picture" height="230">'.format(
@@ -842,7 +722,7 @@ def section_report(datareport, fembs, fembNo, fembsName):
                     write_issue_list(file, log.check_log0601[femb_id].get('Issue List', []),
                                       img_dir="CALI1", img_fname="200mVBL_4_7mVfC_2_0us")
 
-                file.write('### 6_2 Calibration SE 200 mVBL    7_8 mVfC    2 us' + '\n')
+                file.write('### 6.2 Calibration SE 200 mVBL    7_8 mVfC    2 us' + '\n')
                 file.write('<img src="./{}/enc_200mVBL_7_8mVfC_2_0us.png" alt="picture" height="230">'.format(
                     log.item061) + "\n")  # width="200"
                 file.write('<img src="./{}/Line_range_200mVBL_7_8mVfC_2_0us.png" alt="picture" height="230">'.format(
@@ -853,7 +733,7 @@ def section_report(datareport, fembs, fembNo, fembsName):
                     write_issue_list(file, log.check_log0602[femb_id].get('Issue List', []),
                                       img_dir="CALI1", img_fname="200mVBL_7_8mVfC_2_0us")
 
-                file.write('### 6_3 Calibration SE 200 mVBL    14_0 mVfC    2 us' + '\n')
+                file.write('### 6.3 Calibration SE 200 mVBL    14_0 mVfC    2 us' + '\n')
                 file.write('<img src="./{}/enc_200mVBL_14_0mVfC_2_0us.png" alt="picture" height="230">'.format(
                     log.item061) + "\n")  # width="200"
                 file.write('<img src="./{}/Line_range_200mVBL_14_0mVfC_2_0us.png" alt="picture" height="230">'.format(
@@ -864,7 +744,7 @@ def section_report(datareport, fembs, fembNo, fembsName):
                     write_issue_list(file, log.check_log0603[femb_id].get('Issue List', []),
                                       img_dir="CALI1", img_fname="200mVBL_14_0mVfC_2_0us")
 
-                file.write('### 6_4 Calibration SE 200 mVBL    25_0 mVfC    2 us' + '\n')
+                file.write('### 6.4 Calibration SE 200 mVBL    25_0 mVfC    2 us' + '\n')
                 file.write('<img src="./{}/enc_200mVBL_25_0mVfC_2_0us.png" alt="picture" height="230">'.format(
                     log.item061) + "\n")  # width="200"
                 file.write('<img src="./{}/Line_range_200mVBL_25_0mVfC_2_0us.png" alt="picture" height="230">'.format(
@@ -874,7 +754,7 @@ def section_report(datareport, fembs, fembNo, fembsName):
                     write_issue_list(file, log.check_log0604[femb_id].get('Issue List', []),
                                       img_dir="CALI1", img_fname="200mVBL_25_0mVfC_2_0us")
 
-                # file.write('### 6_5 Calibration DIFF 200 mVBL    14_0 mVfC    2 us' + '\n')
+                # file.write('### 6.5 Calibration DIFF 200 mVBL    14_0 mVfC    2 us' + '\n')
                 # file.write('<img src="./{}/enc_200mVBL_14_0mVfC_2_0us.png" alt="picture" height="230">'.format(
                 #     log.item062) + "\n")  # width="200"
                 # file.write('<img src="./{}/Line_range_200mVBL_14_0mVfC_2_0us.png" alt="picture" height="230">'.format(
@@ -884,9 +764,9 @@ def section_report(datareport, fembs, fembNo, fembsName):
 #   07      Calibration 02:
             if 7 in log.test_label:
                 if check_status07:
-                    Head07 = '### ' + '</span>' + '<span id="item7"> Chapter_7 </span>' + '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'ITEM_07_Cali_2 SE 900' + '    < Pass >' + '</span>' + '\n'
+                    Head07 = rs.chapter_heading(7, check_status07)
                 else:
-                    Head07 = '### ' + '</span>' + '<span id="item7"> Chapter_7 </span>' + '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'ITEM_07_Cali_2 SE 900' + '    < Fail >' + '</span>' + '\n'
+                    Head07 = rs.chapter_heading(7, check_status07)
 
                 file.write(Head07 + '\n')
 
@@ -916,9 +796,9 @@ def section_report(datareport, fembs, fembNo, fembsName):
 #   08      Calibration 03:
             if 8 in log.test_label:
                 if check_status08:
-                    Head08 = '### ' + '</span>' + '<span id="item8"> Chapter_8 </span>' + '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'ITEM_08_Cali_3 SE 200 SGP' + '    < Pass >' + '</span>' + '\n'
+                    Head08 = rs.chapter_heading(8, check_status08)
                 else:
-                    Head08 = '### ' + '</span>' + '<span id="item8"> Chapter_8 </span>' + '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'ITEM_08_Cali_3 SE 200 SGP' + '    < Fail >' + '</span>' + '\n'
+                    Head08 = rs.chapter_heading(8, check_status08)
             # SE    200 mVBL    4_7 mVfC       2 us    SGP1
                 file.write(Head08 + '\n')
                 file.write('### Calibration 03 SE SGP1 200 mVBL    14_0 mVfC    2 us' + '\n')
@@ -936,9 +816,9 @@ def section_report(datareport, fembs, fembNo, fembsName):
 #   09      Calibration 04:
             if 9 in log.test_label:
                 if check_status09:
-                    Head09 = '### ' + '</span>' + '<span id="item9"> Chapter_9 </span>' + '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'ITEM_09_Cali_4 SE 900 SGP1' + '    < Pass >' + '</span>' + '\n'
+                    Head09 = rs.chapter_heading(9, check_status09)
                 else:
-                    Head09 = '### ' + '</span>' + '<span id="item9"> Chapter_9 </span>' + '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'ITEM_09_Cali_4 SE 900 SGP1' + '    < Fail >' + '</span>' + '\n'
+                    Head09 = rs.chapter_heading(9, check_status09)
                 file.write(Head09 + '\n')
                 file.write('### Calibration 04 SE SGP1 900 mVBL    14_0 mVfC    2 us' + '\n')
                 file.write('<img src="./{}/enc_900mVBL_14_0mVfC_2_0us_sgp1.png" alt="picture" height={}>'.format(log.item091, PH) + "\n")  # width="200"
@@ -956,9 +836,9 @@ def section_report(datareport, fembs, fembNo, fembsName):
 # 10        print <FE_MON>
             if 10 in log.test_label:
                 if check_status10 == True:
-                    file.write('### ' + '</span>' + '<span id="item10"> Chapter_10 </span>'  + '&nbsp;&nbsp;&nbsp;&nbsp; <span style = "color : green;">' + "FE Mon"  + '    < Pass >' + '</span>' + '\n')
+                    file.write(rs.chapter_heading(10, check_status10))
                 else:
-                    file.write('### ' + '</span>' + '<span id="item10"> Chapter_10 </span>'  + '&nbsp;&nbsp;&nbsp;&nbsp; <span style = "color : red;">' "FE Mon" + '    < Pass >' + '</span>' + '\n')
+                    file.write(rs.chapter_heading(10, check_status10))
                     file.write(log.report_log10_01[ifemb])
                 file.write('#### mon_bandgap' + '\n')
                 info = dict_to_markdown_table(log.report_log10_01[femb_id], VALUE="Horizontal")
@@ -969,9 +849,9 @@ def section_report(datareport, fembs, fembNo, fembsName):
             # 11_01
             if 11 in log.test_label:
                 if check_status11 == True:
-                    file.write('### ' + '</span>' + '<span id="item11"> Chapter_11 </span>'  + '&nbsp;&nbsp;&nbsp;&nbsp; <span style = "color : green;">' + "FE DAC linearity"  + '    < Pass >' + '</span>' + '\n')
+                    file.write(rs.chapter_heading(11, check_status11))
                 else:
-                    file.write('### ' + '</span>' + '<span id="item11"> Chapter_11 </span>'  + '&nbsp;&nbsp;&nbsp;&nbsp; <span style = "color : red;">' + "FE DAC linearity"  + '    < Pass >' + '</span>' + '\n')
+                    file.write(rs.chapter_heading(11, check_status11))
                 file.write('### FE_DAC_MON' + '\n')
                 info = dict_to_markdown_table(log.check_log1101[femb_id])
                 file.write(info + '\n')
@@ -981,10 +861,9 @@ def section_report(datareport, fembs, fembNo, fembsName):
             # 12_01
             if 12 in log.test_label:
                 if check_status12 == True:
-                    file.write(
-                        '### ' + '</span>' + '<span id="item12"> Chapter_12 </span>' + '&nbsp;&nbsp;&nbsp;&nbsp; <span style = "color : green;">' + "ColdADC linearity" + '    < Pass >' + '</span>' + '\n')
+                    file.write(rs.chapter_heading(12, check_status12))
                 else:
-                    file.write('### ' + '</span>' + '<span id="item12"> Chapter_12 </span>'  + '&nbsp;&nbsp;&nbsp;&nbsp; <span style = "color : red;">' + "ColdADC linearity"  + '    < Pass >' + '</span>' + '\n')
+                    file.write(rs.chapter_heading(12, check_status12))
 
                 file.write('### FE_ADC_MON' + '\n')
                 info = dict_to_markdown_table(log.ADCMON_table[femb_id], VALUE="ADC_MON")
@@ -1002,9 +881,9 @@ def section_report(datareport, fembs, fembNo, fembsName):
 #   13      Calibration 04:
             if 13 in log.test_label:
                 if check_status13 == True:
-                    file.write('### ' + '</span>' + '<span id="item13"> Chapter_13 </span>' + '&nbsp;&nbsp;&nbsp;&nbsp; <span style = "color : green;">' + "External Pulse Calibration 900mV baseline" + '    < Pass >' + '</span>' + '\n')
+                    file.write(rs.chapter_heading(13, check_status13))
                 else:
-                    file.write('### ' + '</span>' + '<span id="item13"> Chapter_13 </span>' + '&nbsp;&nbsp;&nbsp;&nbsp; <span style = "color : red;">' + "External Pulse Calibration 900mV baseline" + '    < fail >' + '</span>' + '\n')
+                    file.write(rs.chapter_heading(13, check_status13))
 
                 # SE    900 mVBL    14_0 mVfC       2 us
                 file.write('### Calibration 05 SE 900 mVBL    14_0 mVfC    2 us' + '\n')
@@ -1020,9 +899,9 @@ def section_report(datareport, fembs, fembNo, fembsName):
             #   14      Calibration 04:
             if 14 in log.test_label:
                 if check_status14 == True:
-                    file.write('### ' + '</span>' + '<span id="item14"> Chapter_14 </span>' + '&nbsp;&nbsp;&nbsp;&nbsp; <span style = "color : green;">' + "External Pulse Calibration 200mV baseline" + '    < Pass >' + '</span>' + '\n')
+                    file.write(rs.chapter_heading(14, check_status14))
                 else:
-                    file.write('### ' + '</span>' + '<span id="item14"> Chapter_14 </span>' + '&nbsp;&nbsp;&nbsp;&nbsp; <span style = "color : red;">' + "External Pulse Calibration 200mV baseline" + '    < fail >' + '</span>' + '\n')
+                    file.write(rs.chapter_heading(14, check_status14))
                 # SE    900 mVBL    14_0 mVfC       2 us
                 file.write('### Calibration 06 200 mVBL    14_0 mVfC    2 us' + '\n')
                 file.write('<img src="./{}/enc_200mVBL_14_0mVfC_2_0us.png" alt="picture" height="230">'.format(log.item14) + "\n")  # width="200"
@@ -1038,11 +917,9 @@ def section_report(datareport, fembs, fembNo, fembsName):
             # 12_01
             if 15 in log.test_label:
                 if check_status15:
-                    file.write(
-                        '### ' + '</span>' + '<span id="item15"> Chapter_15 </span>' + '&nbsp;&nbsp;&nbsp;&nbsp; <span style = "color : green;">' + "ColdADC_sync_pat_report" + '    < Pass >' + '</span>' + '\n')
+                    file.write(rs.chapter_heading(15, check_status15))
                 else:
-                    file.write(
-                        '### ' + '</span>' + '<span id="item15"> Chapter_15 </span>' + '&nbsp;&nbsp;&nbsp;&nbsp; <span style = "color : red;">' + "ColdADC_sync_pat_report" + '    < fail >' + '</span>' + '\n')
+                    file.write(rs.chapter_heading(15, check_status15))
 
                 file.write('### ADC_DC noise measurement' + '\n')
                 # info = dict_to_markdown_table(log.ADCMON_table[femb_id], VALUE="ADC_MON")
@@ -1061,9 +938,9 @@ def section_report(datareport, fembs, fembNo, fembsName):
             # 12_01
             if 16 in log.test_label:
                 if check_status16 == True:
-                    file.write('### ' + '</span>' + '<span id="item16"> Chapter_16 </span>' + '&nbsp;&nbsp;&nbsp;&nbsp; <span style = "color : green;">' + "PLL_scan_report" + '    < Pass >' + '</span>' + '\n')
+                    file.write(rs.chapter_heading(16, check_status16))
                 else:
-                    file.write('### ' + '</span>' + '<span id="item16"> Chapter_16 </span>'  + '&nbsp;&nbsp;&nbsp;&nbsp; <span style = "color : red;">' + "PLL_scan_report" + '    < Fail >' + '</span>'  + '\n')
+                    file.write(rs.chapter_heading(16, check_status16))
                 info = dict_to_markdown_table(log.report_log1601[femb_id])
                 file.write(info + '\n')
                 file.write("[PDF](./{}/report.pdf)".format(log.item16) + "\n")
@@ -1071,14 +948,9 @@ def section_report(datareport, fembs, fembNo, fembsName):
 # 17        print <Regulator Output Monitor>
             if 17 in log.test_label:
                 if check_status17:
-                    file.write('### ' + '</span>' + '<span id="item17"> Chapter_17 </span>'
-                                + '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">'
-                                + 'ITEM_17_REGULATOR_OUTPUT_MONITOR    < Pass >' + '</span>' + '\n')
+                    file.write(rs.chapter_heading(17, check_status17))
                 else:
-                    file.write('### ' + '</span>' + '<span id="item17"> Chapter_17 </span>'
-                                + '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">'
-                                + 'ITEM_17_REGULATOR_OUTPUT_MONITOR    < Fail >' + '</span>' + '\n')
-                file.write("------\n")
+                    file.write(rs.chapter_heading(17, check_status17))
                 file.write('Regulator output voltages at 4 Vin × 3 ASIC configurations (12 sets)\n\n')
                 file.write('Configs: FE SE off / ADC SE off (baseline) · FE SE on / ADC SE on (CMOS ref) · FE SDD on / DIFF on (CMOS ref)\n\n')
                 file.write("![Regulator Output Monitor](./{}/Power_Rail_vs_Config.png)\n\n".format(log.item17))
@@ -1138,6 +1010,7 @@ def section_report(datareport, fembs, fembNo, fembsName):
                     for issue in issue_list:
                         file.write(f'- {issue}\n')
                     file.write('\n</details>\n\n')
+            file.write(rs.report_footer())
     return fpmd
 
 
@@ -1182,14 +1055,16 @@ def final_report(datareport, fembs, fembNo, fembsName):
                             check_status[i - 1] = True
                             item_file[i - 1] = file
         print(check_status)
-        all_true = all(check_status)
-        if None in check_status:
+        # only the items required for this board revision count (item 17 from rev L on)
+        required = rs.required_items(fembsName['femb%d' % ifemb])
+        req_status = [check_status[n - 1] for n in required]
+        all_true = all(req_status)
+        if False in req_status:
+            summary = '<span style="color: red;">' + " FEMB # {}\t      fail\t    the Quality Control tests".format(fembsName['femb%d' % ifemb]) + '</span>'  + '\n'
+        elif None in req_status:
             summary = '<span style="color: dark;">' + " FEMB # {}\t       Quality Control in Test ".format(fembsName['femb%d' % ifemb]) + '</span>' + '\n'
         else:
-            if all_true:
-                summary = '<span style="color: green;">' + " FEMB # {}\t      PASS\t    Quality Control".format(fembsName['femb%d' % ifemb]) + '</span>'  + '\n'
-            else:
-                summary = '<span style="color: red;">' + " FEMB # {}\t      fail\t    the Quality Control tests".format(fembsName['femb%d' % ifemb]) + '</span>'  + '\n'
+            summary = '<span style="color: green;">' + " FEMB # {}\t      PASS\t    Quality Control".format(fembsName['femb%d' % ifemb]) + '</span>'  + '\n'
         print(summary)
 
 ###======================================================================
@@ -1200,230 +1075,75 @@ def final_report(datareport, fembs, fembNo, fembsName):
         frmd = datareport[ifemb] + 'Final_Report_FEMB_{}_S{}.md'.format(fembsName['femb%d' % ifemb], ifemb)
         print(datareport[ifemb])
         with open(frmd, 'w', encoding = "utf-8") as file:
-            # file.write('')
-            file.write('\n')
-            file.write('\n')
-            file.write('# ' + summary + '\n')
-            file.write('\n')
-            file.write('\n')
-# Title     FEMB ID
-# 00        Print <Input Information>
-            file.write('## INPUT INFORMATION &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; {}'.format(femb_id) + '\n')
-            info = dict_to_markdown_table(log.report_log00, VALUE="Horizontal")
-            file.write(info + '\n')
-
-            file.write('## Test Content' + '\n')
-
-
-##  Content Pages ================================================
-            if check_status[1-1] is True:
-                Item01 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_01 POWER CONSUMPTION' + '&nbsp;&nbsp;&nbsp;&nbsp; [Pass](./{})'.format(item_file[1-1]) + '</span>\n\n'
-                Item01 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Power Consumption in the accepted range.\n\n &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;  Total Power at Typical Configuration [14 mV/fC; 2 us; 1 nA; 200 mV] is normal"
-            elif check_status[1-1] is False:
-                Item01 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_01 POWER CONSUMPTION' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail > [Detail](./{})'.format(item_file[1-1]) + '</span>'
+            # remarks shown for a passed item; a failed item points to its detail report
+            remarks = {
+                1: 'Power consumption within accepted range; total power at typical configuration '
+                   '(14 mV/fC, 2 us, 1 nA, 200 mV BL) is normal',
+                2: 'Five power cycles with different configurations; power within range and every channel '
+                   'responds to pulse',
+                3: 'Every FE channel responds to the injected charge at 100 pA / 500 pA / 1 nA / 5 nA leakage',
+                4: 'Every FE channel shows a full pulse response over all gains, peaking times, output modes '
+                   'and baselines',
+                5: 'Noise within accepted range (Cd ~100 pF): FE input connector to FE ASIC input path is good',
+                6: 'LArASIC internal DAC, 200 mV BL: inverted gain at 4.7 / 7.8 / 14 / 25 mV/fC',
+                7: 'LArASIC internal DAC, 900 mV BL: inverted gain at 14 mV/fC',
+                8: 'LArASIC internal DAC, 200 mV BL: inverted gain at 14 mV/fC; no roll-back at saturation',
+                9: 'LArASIC internal DAC, 900 mV BL: inverted gain at 14 mV/fC; no roll-back at saturation',
+                10: 'FE temperature, bandgap and 200 / 900 mV baselines',
+                11: '',
+                12: 'ColdADC VREFP / VREFN / VCMI / VCMO monitored via WIB ADC',
+                13: 'External pulse from WIB: inverted gain at 14 mV/fC, 900 mV BL',
+                14: 'External pulse from WIB: inverted gain at 14 mV/fC, 200 mV BL',
+                15: 'ADC test-mode noise (MUX bypassed), SYNC pattern SHA DIFF and SHA tests',
+                16: 'COLDATA PLL bandgap in accepted range (0x21 ~ 0x28)',
+                17: 'All power rails within spec across 4 Vin x 3 ASIC configurations',
+            }
+            if False in req_status:
+                overall = False
+            elif None in req_status:
+                overall = 'incomplete'
             else:
-                Item01 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: gray;">' + 'Item_01 POWER CONSUMPTION' + '&nbsp;&nbsp;&nbsp;&nbsp; < No Test >' + '</span>'
-            file.write(Item01 + '\n\n')
-
-            if check_status[2-1] is True:
-                Item02 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_02 Power Cycle' + '&nbsp;&nbsp;&nbsp;&nbsp; [Pass](./{})'.format(item_file[2-1]) + '</span>\n\n'
-                Item02 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; PASS five time Power Cycles with different configuratoin\n\n &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Power consumption are all in accepted range\n Each Ch in FE is activated and response to pulse"
-            elif check_status[2 - 1] is False:
-                Item02 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_02 Power Cycle' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail > [Detail](./{})'.format(item_file[2-1]) + '</span>'
-            else:
-                Item02 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: gray;">' + 'Item_02 Power Cycle' + '&nbsp;&nbsp;&nbsp;&nbsp; < No Test >' + '</span>'
-            file.write(Item02 + '\n\n')
-
-            if check_status[3-1] is True:
-                Item03 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_03 FE Pulse Response at Different Leakage Current Setting' + '&nbsp;&nbsp;&nbsp;&nbsp; [Pass](./{})'.format(item_file[3-1]) + '</span>\n\n'
-                Item03 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Each FE channel is activated to the injected charge pulser under 100 pA, 500 pA, 1 nA, 5 nA FE Leakage current \n"
-            elif check_status[3 - 1] is False:
-                Item03 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_03 FE Pulse Response at Different Leakage Current Setting' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail > [Detail](./{})'.format(item_file[3-1]) + '</span>'
-            else:
-                Item03 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: gray;">' + 'Item_03 FE Pulse Response at Different Leakage Current Setting' + '&nbsp;&nbsp;&nbsp;&nbsp; < No Test >' + '</span>'
-            file.write(Item03 + '\n\n')
-
-            if check_status[4-1] is True:
-                Item04 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_04 Pulse Response' + '&nbsp;&nbsp;&nbsp;&nbsp; [Pass](./{})'.format(item_file[4-1]) + '</span>\n\n'
-                Item04 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Each FE Chann\el is activated to the whole pulse response \n\n&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; The pulser under configurations combined with different Gains different Tps, different FE output mode, different Baseline"
-            elif check_status[4 - 1] is False:
-                Item04 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_04 Pulse Response' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail > [Detail](./{})'.format(item_file[4-1]) + '</span>'
-            else:
-                Item04 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: gray;">' + 'Item_04 Pulse Response' + '&nbsp;&nbsp;&nbsp;&nbsp; < No Test >' + '</span>'
-            file.write(Item04 + '\n\n')
-
-            if check_status[5-1] is True:
-                Item05 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_05 Noise Evaluation' + '&nbsp;&nbsp;&nbsp;&nbsp; [Pass](./{})'.format(item_file[5-1]) + '</span>\n\n'
-                Item05 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Noise is in the accepted range. \n\n&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Each FE channel presents noise level under Cd ~100 pF. Indicate the route from FE input connnector to FE ASIC input is good"
-            elif check_status[5 - 1] is False:
-                Item05 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_05 Noise Evaluation' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail > [Detail](./{})'.format(item_file[5-1]) + '</span>'
-            else:
-                Item05 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: gray;">' + 'Item_05 Noise Evaluation' + '&nbsp;&nbsp;&nbsp;&nbsp; < No Test >' + '</span>'
-            file.write(Item05 + '\n\n')
-
-            if check_status[6-1] is True:
-                Item06 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_06 Cali_1 configuration SE_OFF 200 mV' + '&nbsp;&nbsp;&nbsp;&nbsp; [Pass](./{})'.format(item_file[6-1]) + '</span>\n\n'
-                Item06 += '&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Calibrated with LArASIC embeded DAC [200 mV Baseline]\n\n'
-                Item06 += '&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Measured Inverted Gain at 4.7 mV/fC, DAC = [0, 63, 8] Pass\n\n'
-                Item06 += '&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Measured Inverted Gain at 7.8 mV/fC, DAC = [0, 63, 1] Pass\n\n'
-                Item06 += '&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Measured Inverted Gain at 14 mV/fC, DAC = [0, 63, 8] Pass\n\n'
-                Item06 += '&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Measured Inverted Gain at 25 mV/fC, DAC = [0, 63, 8] Pass\n\n'
-            elif check_status[6 - 1] is False:
-                Item06 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_06 Cali_1 configuration SE_OFF 200 mV' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail > [Detail](./{})'.format(item_file[6-1]) + '</span>\n'
-            else:
-                Item06 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: gray;">' + 'Item_06 Cali_1 configuration SE_OFF 200 mV' + '&nbsp;&nbsp;&nbsp;&nbsp; < No Test >' + '</span>'
-            file.write(Item06 + '\n\n')
-
-            if check_status[7-1] is True:
-                Item07 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_07 Cali_2 configuration SE_OFF 900 mV' + '&nbsp;&nbsp;&nbsp;&nbsp; [Pass](./{})'.format(item_file[7-1]) + '</span>\n\n'
-                Item07 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Calibrated with LArASIC embeded DAC [900 mV Baseline]\n\n"
-                Item07 += '&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Measured Inverted Gain at 14 mV/fC, DAC = [0, 63, 8] Pass'
-
-            elif check_status[7 - 1] is False:
-                Item07 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_07 Cali_2 configuration SE_OFF 900 mV' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail > [Detail](./{})'.format(item_file[7-1]) + '</span>'
-            else:
-                Item07 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: gray;">' + 'Item_07 Cali_2 configuration SE_OFF 900 mV' + '&nbsp;&nbsp;&nbsp;&nbsp; < No Test >' + '</span>'
-            file.write(Item07 + '\n\n')
-
-            if check_status[8-1] is True:
-                Item08 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_08 Cali_3 SGP1 SE_OFF 200 mV' + '&nbsp;&nbsp;&nbsp;&nbsp; [Pass](./{})'.format(item_file[8-1]) + '</span>\n\n'
-                Item08 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Calibrated with LArASIC embeded DAC [200 mV Baseline]\n\n"
-                Item08 += '&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Measured Inverted Gain at 14 mV/fC, DAC = [0, 63, 8] Pass\n\n'
-                Item08 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; No Rall back issue is observed from large Charge pulse while FE is staurated"
-            elif check_status[8 - 1] is False:
-                Item08 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_08 Cali_3 SGP1 SE_OFF 200 mV' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail > [Detail](./{})'.format(item_file[8-1]) + '</span>'
-            else:
-                Item08 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: gray;">' + 'Item_08 Cali_3 SGP1 SE_OFF 200 mV' + '&nbsp;&nbsp;&nbsp;&nbsp; < No Test >' + '</span>'
-            file.write(Item08 + '\n\n')
-
-            if check_status[9-1] is True:
-                Item09 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_09 Cali_4 SGP1 SE_OFF 900 mV' + '&nbsp;&nbsp;&nbsp;&nbsp; [Pass](./{})'.format(item_file[9-1]) + '</span>\n\n'
-                Item09 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Calibrated with LArASIC embeded DAC [900 mV Baseline]\n\n"
-                Item09 += '&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Measured Inverted Gain at 14 mV/fC, DAC = [0, 32, 4] Pass\n\n'
-                Item09 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; No Rall back issue is observed from large Charge pulse while FE is staurated"
-            elif check_status[9 - 1] is False:
-                Item09 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_09 Cali_4 SGP1 SE_OFF 900 mV' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail > [Detail](./{})'.format(item_file[9-1]) + '</span>'
-            else:
-                Item09 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: gray;">' + 'Item_09 Cali_4 SGP1 SE_OFF 900 mV' + '&nbsp;&nbsp;&nbsp;&nbsp; < No Test >' + '</span>'
-            file.write(Item09 + '\n\n')
-
-            if check_status[10-1] is True:
-                Item10 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_10 FE Monitor via WIB DAC' + '&nbsp;&nbsp;&nbsp;&nbsp; [Pass](./{})'.format(item_file[10-1]) + '</span>\n\n'
-                Item10 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Measured Temperature FE PASS\n\n"
-                Item10 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Measured Bandgap FE PASS\n\n"
-                Item10 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Measured Baseline 200 mV of FE PASS\n\n"
-                Item10 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Measured Baseline 900 mV of FE PASS"
-            elif check_status[10 - 1] is False:
-                Item10 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_10 FE Monitor' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail > [Detail](./{})'.format(item_file[10-1]) + '</span>'
-            else:
-                Item10 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: gray;">' + 'Item_10 FE Monitor' + '&nbsp;&nbsp;&nbsp;&nbsp; < No Test >' + '</span>'
-            file.write(Item10 + '\n\n')
-
-            if check_status[11-1] is True:
-                Item11 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_11 FE DAC Linearity Monitor via WIB ADC' + '&nbsp;&nbsp;&nbsp;&nbsp; [Pass](./{})'.format(item_file[11-1]) + '</span>\n\n'
-                Item11 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Gain mV/fC, LSB, Range, INL\n\n"
-                Item11 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; 4.7, LSB, Range, INL\n\n"
-                Item11 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; 7.8, LSB, Range, INL\n\n"
-                Item11 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; 14, LSB, Range, INL\n\n"
-                Item11 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; 25, LSB, Range, INL"
-            elif check_status[11 - 1] is False:
-                Item11 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_11 FE DAC Linearity Monitor via WIB ADC' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail > [Detail](./{})'.format(item_file[11-1]) + '</span>'
-            else:
-                Item11 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: gray;">' + 'Item_11 FE DAC Linearity Monitor via WIB ADC' + '&nbsp;&nbsp;&nbsp;&nbsp; < No Test >' + '</span>'
-            file.write(Item11 + '\n\n')
-
-            if check_status[12-1] is True:
-                Item12 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_12 ColdADC ref_voltage Linearity' + '&nbsp;&nbsp;&nbsp;&nbsp; [Pass](./{})'.format(item_file[12-1]) + '</span>\n\n'
-            elif check_status[12 - 1] is False:
-                Item12 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_12 ColdADC ref_voltage Linearity' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail > [Detail](./{})'.format(item_file[12-1]) + '</span>'
-            else:
-                Item12 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: gray;">' + 'Item_12 ColdADC ref_voltage Linearity' + '&nbsp;&nbsp;&nbsp;&nbsp; < No Test >' + '</span>'
-            file.write(Item12 + '\n\n')
-
-            rows = [
-                ["Voltage", "LSB", "Range", "INL", "Status"],
-                ["Vrefp", "LSB", "Range", "INL", "PASS"],
-                ["Vrefn", "LSB", "Range", "INL", "PASS"],
-                ["Vcmi", "LSB", "Range", "INL", "PASS"],
-                ["Vcmo", "LSB", "Range", "INL", "PASS"]
-            ]
-
-            # Use GitHub-style markdown table
-            md_table = tabulate(rows, headers="firstrow", tablefmt="github")
-            file.write(md_table + '\n\n')
-
-            if check_status[13-1] is True:
-                Item13 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_13 External Pulse Calibration 900mV baseline' + '&nbsp;&nbsp;&nbsp;&nbsp; [Pass](./{})'.format(item_file[13-1]) + '</span>\n\n'
-                Item13 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Calibrated with External pulse from WIB\n\n"
-                Item13 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Measured Inverted Gain at 14 mV/fC, baseline = 900 mV\n\n"
-            elif check_status[13 - 1] is False:
-                Item13 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_13 External Pulse Calibration 900mV baseline' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail > [Detail](./{})'.format(item_file[13-1]) + '</span>'
-            else:
-                Item13 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: gray;">' + 'Item_13 External Pulse Calibration 900mV baseline' + '&nbsp;&nbsp;&nbsp;&nbsp; < No Test >' + '</span>'
-            file.write(Item13 + '\n\n')
-
-            if check_status[14-1] is True:
-                Item14 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_14 External Pulse Calibration 200mV baseline' + '&nbsp;&nbsp;&nbsp;&nbsp; [Pass](./{})'.format(item_file[14-1]) + '</span>\n\n'
-                Item14 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Calibrated with External pulse from WIB\n\n"
-                Item14 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; Measured Inverted Gain at 14 mV/fC, baseline = 200 mV\n\n"
-            elif check_status[14 - 1] is False:
-                Item14 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_14 External Pulse Calibration 200mV baseline' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail > [Detail](./{})'.format(item_file[14-1]) + '</span>'
-            else:
-                Item14 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: gray;">' + 'Item_14 External Pulse Calibration 200mV baseline' + '&nbsp;&nbsp;&nbsp;&nbsp; < No Test >' + '</span>'
-            file.write(Item14 + '\n\n')
-
-            if check_status[15-1] is True:
-                Item15 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_15 ColdADC_sync_pat_report' + '&nbsp;&nbsp;&nbsp;&nbsp; [Pass](./{})'.format(item_file[15-1]) + '</span>\n\n'
-                Item15 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; ADC Noise Under ADC Test Mode (Bypass MUX inputs) PASS\n\n"
-                Item15 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; ADC SYNC PAT SHA DIFF PASS\n\n"
-                Item15 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; ADC SYNC PAT SHA Test PASS\n\n"
-            elif check_status[15 - 1] is False:
-                Item15 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_15 ColdADC_sync_pat_report' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail > [Detail](./{})'.format(item_file[15-1]) + '</span>'
-            else:
-                Item15 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: gray;">' + 'Item_15 ColdADC_sync_pat_report' + '&nbsp;&nbsp;&nbsp;&nbsp; < No Test >' + '</span>'
-            file.write(Item15 + '\n\n')
-
-            if check_status[16-1] is True:  # Lingyun Ke set
-                Item16 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_16 PLL_scan_report' + '&nbsp;&nbsp;&nbsp;&nbsp; [Pass](./{})'.format(item_file[16-1]) + '</span>\n\n'
-                Item16 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; COLDATA PLL Bandgap is in the accepted range (0x21 ~ 0x28)"
-            elif check_status[16 - 1] is False:
-                Item16 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_16 PLL_scan_report' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail > [Detail](./{})'.format(item_file[16-1]) + '</span>'
-            else:
-                Item16 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: gray;">' + 'Item_16 PLL_scan_report' + '&nbsp;&nbsp;&nbsp;&nbsp; < No Test >' + '</span>'
-            file.write(Item16 + '\n\n')
-
-            if check_status[17-1] is True:
-                Item17 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: green;">' + 'Item_17 Regulator Output Monitor' + '&nbsp;&nbsp;&nbsp;&nbsp; [Pass](./{})'.format(item_file[17-1]) + '</span>\n\n'
-                Item17 += "&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; All power rails within spec across 4 Vin × 3 ASIC configurations"
-            elif check_status[17 - 1] is False:
-                Item17 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: red;">' + 'Item_17 Regulator Output Monitor' + '&nbsp;&nbsp;&nbsp;&nbsp; < Fail > [Detail](./{})'.format(item_file[17-1]) + '</span>'
-            else:
-                Item17 = '&nbsp;&nbsp;&nbsp;&nbsp; <span style="color: gray;">' + 'Item_17 Regulator Output Monitor' + '&nbsp;&nbsp;&nbsp;&nbsp; < No Test >' + '</span>'
-            file.write(Item17 + '\n\n')
-
-            file.write("------\n")
-
+                overall = True
+            file.write(rs.report_header('Final Summary', fembsName['femb%d' % ifemb], ifemb, log.report_log00, overall))
+            rows = []
+            for n in range(1, 18):
+                st = check_status[n - 1]
+                if n not in required:
+                    rev = rs.board_rev(fembsName['femb%d' % ifemb])
+                    rmk = 'Not required for rev {} boards (rev {} and later only); not counted in the result'.format(
+                        rev, rs.ITEM17_FIRST_REV)
+                    if st is None:
+                        st = 'na'
+                elif st is True:
+                    rmk = remarks.get(n, '')
+                elif st is False:
+                    rmk = 'See detail report'
+                else:
+                    rmk = '-'
+                rows.append((n, st, './{}'.format(item_file[n - 1]) if item_file[n - 1] else '', rmk))
+            file.write(rs.item_summary_table(rows, with_remarks=True))
+            file.write('## Key Results\n\n')
             if check_status[1-1] is not None:
-                file.write('Power Consumption:' + "\n\n")
-                file.write('&nbsp;&nbsp;&nbsp;&nbsp; <img src="./PWR_Meas/Power_Total.png" alt="picture" height="500">' + "\n\n")  # width="200"
+                file.write('### Power Consumption (Item 1)' + "\n\n")
+                file.write('<img src="./PWR_Meas/Power_Total.png" alt="picture" height="500">' + "\n\n")  # width="200"
             if check_status[4-1] is not None:
-                file.write('Pulse Measurement:' + "\n\n")
+                file.write('### Pulse Response (Item 4)' + "\n\n")
                 file.write('<img src="./CHK/SE_900_Gain_Pulse_ErrorBar.png" alt="picture" height="500">' + "\n\n")  # width="200"
             if check_status[5-1] is not None:
-                file.write('Noise Measurement 14mV/fC, 2 us, SE OFF, 200 & 900 mV BL:' + "\n\n")
+                file.write('### Noise, SE OFF, 200 & 900 mV BL (Item 5)' + "\n\n")
                 file.write('<img src="./RMS/SE_200_900_mV_RMS_ErrorBar.png" alt="picture" height="500">' + "\n\n")  # width="200"
             if check_status[6-1] is not None:
-                file.write('Calibration Measurement:' + "\n\n")
+                file.write('### Calibration (Item 6)' + "\n\n")
                 file.write('<img src="./CALI1_DIFF/SE_Gain.png" alt="picture" height="500">' + "\n\n")  # width="200"
                 file.write('<img src="./CALI1_DIFF/SE_ENC_noise.png" alt="picture" height="500">' + "\n\n")  # width="200"
             if check_status[10-1] is not None:
-                file.write('FE Mon Measurement:' + "\n\n")
+                file.write('### FE Monitoring (Item 10)' + "\n\n")
                 file.write('<img src="./MON_FE/FE_Mon.png" alt="picture" height="500">' + "\n\n")  # width="200"
             if check_status[11-1] is not None:
-                file.write('FE DAC Measurement:' + "\n\n")
+                file.write('### FE DAC Linearity (Item 11)' + "\n\n")
                 file.write('<img src="./MON_FE/mon_LArASIC_DAC_25mVfC.png" alt="picture" height="500">' + "\n\n")  # width="200"
             if check_status[12-1] is not None:
-                file.write('ColdADC Linearity Measurement:' + "\n\n")
+                file.write('### ColdADC Reference Linearity (Item 12)' + "\n\n")
                 file.write(
                     '<img src="./{}/mon_VREFP.png" alt="picture" height="230">'.format(log.item12))  # width="200"
                 file.write(
@@ -1439,7 +1159,6 @@ def final_report(datareport, fembs, fembNo, fembsName):
 
             # if check_status[11-1] is not None:
             #     file.write('<img src="./MON_FE/mon_LArASIC_DAC_25mVfC.png" alt="picture" height="250">' + "\n\n")  # width="200"
-            file.write("------\n")
-            file.write('Made by Lingyun Ke' + '\n')
+            file.write(rs.report_footer())
 
             print("QC Report file saved")

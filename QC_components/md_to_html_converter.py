@@ -19,198 +19,101 @@ def get_html_template(title, content):
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{title}</title>
     <style>
-        /* 专业科研风格样式 */
-        * {{
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }}
-
+        /* 工程报告风格样式 */
+        * {{ box-sizing: border-box; }}
         body {{
-            font-family: 'Segoe UI', 'Arial', sans-serif;
-            line-height: 1.6;
-            color: #333;
-            background-color: #f5f5f5;
-            padding: 20px;
-            max-width: 1400px;
-            margin: 0 auto;
+            font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #1f2328;
+            background-color: #eef0f2;
+            margin: 0;
+            padding: 24px 16px;
         }}
-
         .container {{
-            background-color: white;
-            padding: 40px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-            border-radius: 4px;
+            max-width: 1280px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 32px 40px;
+            border: 1px solid #d0d7de;
         }}
-
         h1 {{
-            color: #1a1a1a;
-            border-bottom: 3px solid #2c3e50;
-            padding-bottom: 15px;
-            margin-bottom: 30px;
-            font-size: 2.2em;
-            font-weight: 600;
-        }}
-
-        h2 {{
-            color: #2c3e50;
-            margin-top: 40px;
-            margin-bottom: 20px;
-            font-size: 1.8em;
-            font-weight: 600;
-            border-bottom: 2px solid #ecf0f1;
+            font-size: 1.6em;
+            font-weight: 700;
+            margin: 0 0 16px;
             padding-bottom: 10px;
+            border-bottom: 3px solid #1f2328;
         }}
-
+        h2 {{
+            font-size: 1.3em;
+            font-weight: 700;
+            margin: 32px 0 12px;
+            padding: 6px 10px;
+            background-color: #f3f4f6;
+            border-left: 5px solid #1f2328;
+        }}
         h3 {{
-            color: #34495e;
-            margin-top: 30px;
-            margin-bottom: 15px;
-            font-size: 1.4em;
-            font-weight: 600;
+            font-size: 1.1em;
+            font-weight: 700;
+            margin: 24px 0 8px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid #d0d7de;
         }}
+        h4 {{ font-size: 1em; font-weight: 700; margin: 16px 0 6px; }}
+        p {{ margin: 8px 0; }}
+        hr {{ border: none; border-top: 1px solid #d0d7de; margin: 24px 0; }}
 
-        hr {{
-            border: none;
-            border-top: 1px solid #ddd;
-            margin: 30px 0;
-        }}
-
-        /* 表格样式 */
+        /* 表格: 紧凑、细线、表头浅灰 */
         table {{
-            width: 100%;
             border-collapse: collapse;
-            margin: 20px 0;
-            background-color: white;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            margin: 10px 0 16px;
             font-size: 0.95em;
+            font-variant-numeric: tabular-nums;
         }}
-
-        table thead {{
-            background-color: #34495e;
-            color: white;
-        }}
-
-        table th {{
-            padding: 12px 15px;
+        th, td {{
+            border: 1px solid #c9d1d9;
+            padding: 4px 10px;
             text-align: left;
-            font-weight: 600;
-            border: 1px solid #2c3e50;
+            vertical-align: top;
         }}
+        thead th {{ background-color: #e9ecef; font-weight: 700; }}
+        tbody tr:nth-child(even) {{ background-color: #fafbfc; }}
 
-        table td {{
-            padding: 10px 15px;
-            border: 1px solid #ddd;
-        }}
+        /* 图片与图注 */
+        img {{ max-width: 100%; margin: 8px 0; border: 1px solid #e1e4e8; background: #fff; }}
+        img:not([height]) {{ height: auto; }}
+        p > em:only-child {{ color: #57606a; font-size: 0.92em; }}
 
-        table tbody tr:nth-child(even) {{
-            background-color: #f8f9fa;
-        }}
-
-        table tbody tr:hover {{
-            background-color: #e8f4f8;
-        }}
-
-        /* 状态标签 */
-        .status-pass {{
-            color: #27ae60;
-            font-weight: bold;
-        }}
-
-        .status-fail {{
-            color: #e74c3c;
-            font-weight: bold;
-        }}
-
-        .status-warning {{
-            color: #f39c12;
-            font-weight: bold;
-        }}
-
-        /* 图片样式 */
-        img {{
-            max-width: 100%;
-            height: auto;
-            margin: 15px 0;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            padding: 5px;
-            background-color: white;
-        }}
-
-        /* 链接样式 */
-        a {{
-            color: #3498db;
-            text-decoration: none;
-            transition: color 0.2s;
-        }}
-
-        a:hover {{
-            color: #2980b9;
-            text-decoration: underline;
-        }}
-
-        /* 段落 */
-        p {{
+        /* 警告 / 问题列表 */
+        blockquote {{
             margin: 10px 0;
+            padding: 8px 14px;
+            background-color: #fff8c5;
+            border-left: 4px solid #9a6700;
         }}
 
-        /* 列表 */
-        ul, ol {{
-            margin: 10px 0 10px 30px;
-        }}
+        details {{ margin: 12px 0; padding: 6px 12px; border: 1px solid #d0d7de; }}
+        summary {{ cursor: pointer; font-weight: 700; padding: 4px 0; }}
 
-        li {{
-            margin: 5px 0;
-        }}
-
-        /* 代码块 */
+        a {{ color: #0969da; text-decoration: none; }}
+        a:hover {{ text-decoration: underline; }}
+        sub {{ color: #57606a; }}
+        ul, ol {{ margin: 8px 0 8px 24px; }}
         code {{
-            background-color: #f4f4f4;
-            padding: 2px 6px;
+            background-color: #f3f4f6;
+            padding: 1px 5px;
             border-radius: 3px;
-            font-family: 'Courier New', monospace;
+            font-family: Consolas, 'Courier New', monospace;
             font-size: 0.9em;
         }}
 
-        pre {{
-            background-color: #f4f4f4;
-            padding: 15px;
-            border-radius: 5px;
-            overflow-x: auto;
-            margin: 15px 0;
-        }}
-
-        pre code {{
-            padding: 0;
-        }}
-
-        /* 打印样式 */
         @media print {{
-            body {{
-                background-color: white;
-                padding: 0;
-            }}
-
-            .container {{
-                box-shadow: none;
-                padding: 20px;
-            }}
-
-            @page {{
-                margin: 2cm;
-            }}
-        }}
-
-        /* 颜色文本 */
-        span[style*="color: green"] {{
-            color: #27ae60 !important;
-            font-weight: bold;
-        }}
-
-        span[style*="color: red"] {{
-            color: #e74c3c !important;
-            font-weight: bold;
+            body {{ background: #fff; padding: 0; font-size: 11px; }}
+            .container {{ border: none; padding: 0; max-width: none; }}
+            h2 {{ page-break-after: avoid; }}
+            img, table {{ page-break-inside: avoid; }}
+            details {{ border: none; padding: 0; }}
+            @page {{ margin: 1.5cm; }}
         }}
     </style>
 </head>
@@ -233,8 +136,8 @@ def markdown_to_html(md_content):
         import markdown
     except ImportError:
         return _simple_markdown_to_html(md_content)
-    # <details> 内的内容默认不解析，加 markdown="1" 让 md_in_html 处理
-    md_content = re.sub(r'<details(?![^>]*markdown=)([^>]*)>', r'<details markdown="1"\1>', md_content)
+    # <details>/<div> 内的内容默认不解析，加 markdown="1" 让 md_in_html 处理
+    md_content = re.sub(r'<(details|div)(?![^>]*markdown=)([^>]*)>', r'<\1 markdown="1"\2>', md_content)
     return markdown.markdown(md_content, extensions=['tables', 'md_in_html'])
 
 

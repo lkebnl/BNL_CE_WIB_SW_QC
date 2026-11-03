@@ -10,6 +10,7 @@ import re
 import colorama
 from colorama import Fore, Style
 from datetime import datetime
+from QC_components.report_style import required_items, board_rev, ITEM17_FIRST_REV
 
 colorama.init()
 
@@ -22,6 +23,8 @@ class QCResult:
         self.slot_status = {}  # {slot_num: (passed, femb_id)}
         self.slot_files = {}  # {slot_num: {'faults': [], 'passes': [], 'tests_found': set()}}
         self.slot_missing_tests = {}  # {slot_num: [list of missing test numbers]}
+        self.slot_required_tests = {}  # {slot_num: [test numbers required for this board revision]}
+        self.ignored_fault_files = []  # fault files of items not required for the board revision
         self.test_phase = ""
         self.total_faults = 0
         self.total_passes = 0
@@ -40,8 +43,12 @@ def analyze_test_results(paths, inform=None, time_limit_hours=None):
         result.slot_files[slot_num] = {'faults': [], 'passes': [], 'tests_found': set()}
         result.slot_missing_tests[slot_num] = []
 
-    # All 16 test items that should be present
-    all_test_items = set(range(1, 17))  # t1 through t16
+    # Test items required per slot: t1-t16, plus t17 for board revision L and later
+    def _slot_required(slot_num):
+        femb_id = inform.get('SLOT' + slot_num, '') if inform else ''
+        return set(required_items(femb_id))
+    slot_required = {s: _slot_required(s) for s in ['0', '1', '2', '3']}
+    result.slot_required_tests = {s: sorted(v) for s, v in slot_required.items()}
 
     # Scan all paths for fault and pass files, grouping by slot
     # Only count .md and .html files with _S0 (slot0/bottom) or _S1 (slot1/top)
@@ -80,11 +87,12 @@ def analyze_test_results(paths, inform=None, time_limit_hours=None):
                 if slot_identified is None:
                     continue
 
-                # Extract test item number from filename (_t1_, _t2_, ..., _t16_)
+                # Extract test item number from filename (_t1_, _t2_, ..., _t17_)
+                test_num = None
                 test_match = re.search(r'_t(\d+)', file)
                 if test_match:
                     test_num = int(test_match.group(1))
-                    if 1 <= test_num <= 16:
+                    if 1 <= test_num <= 17:
                         result.slot_files[slot_identified]['tests_found'].add(test_num)
 
                 # Determine if this is a fault or pass file using _F_ and _P_
@@ -92,6 +100,13 @@ def analyze_test_results(paths, inform=None, time_limit_hours=None):
                 is_pass = "_P_" in file
 
                 if not (is_fault or is_pass):
+                    continue
+
+                # Items not required for this board revision (t17 before rev L) do not count
+                if test_num is not None and 1 <= test_num <= 17 and test_num not in slot_required[slot_identified]:
+                    if is_fault:
+                        result.ignored_fault_files.append(file_path)
+                        print(f"  Fault file (Slot{slot_identified}, not required for this board, ignored): {file}")
                     continue
 
                 # Group file by slot and type
@@ -108,7 +123,7 @@ def analyze_test_results(paths, inform=None, time_limit_hours=None):
     result.total_passes = len(result.pass_files)
 
     # Check for missing test items in each slot
-    print(f"\n  Checking test item completeness (t1-t16)...")
+    print(f"\n  Checking test item completeness (t1-t16, t17 for rev {ITEM17_FIRST_REV} and later)...")
 
     # Analyze slot-specific results based on grouped files
     slots_to_check = ['Slot0', 'Slot1', 'Slot2', 'Slot3']
@@ -127,8 +142,9 @@ def analyze_test_results(paths, inform=None, time_limit_hours=None):
         slot_passes = result.slot_files[slot_num]['passes']
         tests_found = result.slot_files[slot_num]['tests_found']
 
-        # Check for missing test items (t1-t16)
-        missing_tests = sorted(all_test_items - tests_found)
+        # Check for missing test items (t1-t16, plus t17 for rev L and later)
+        required = slot_required[slot_num]
+        missing_tests = sorted(required - tests_found)
         result.slot_missing_tests[slot_num] = missing_tests
 
         # Report missing tests
@@ -136,11 +152,11 @@ def analyze_test_results(paths, inform=None, time_limit_hours=None):
         if missing_tests:
             print(f"  WARNING: {slot_position} Slot{slot_num} missing tests: {missing_tests}")
         else:
-            print(f"  {slot_position} Slot{slot_num}: All 16 tests found")
+            print(f"  {slot_position} Slot{slot_num}: All {len(required)} tests found (board rev {board_rev(femb_id)})")
 
         # Slot passes only if:
         # 1. No fault files (_F_)
-        # 2. All 16 test items are present
+        # 2. All required test items are present
         has_faults = len(slot_faults) > 0
         has_missing_tests = len(missing_tests) > 0
         passed = not has_faults and not has_missing_tests
@@ -148,7 +164,7 @@ def analyze_test_results(paths, inform=None, time_limit_hours=None):
         # Print slot summary
         print(f"    - Fault files: {len(slot_faults)}")
         print(f"    - Pass files: {len(slot_passes)}")
-        print(f"    - Tests found: {len(tests_found)}/16")
+        print(f"    - Tests found: {len(tests_found & required)}/{len(required)}")
         if has_faults:
             print(f"    - FAILED: Has {len(slot_faults)} fault file(s)")
         if has_missing_tests:
@@ -207,7 +223,8 @@ def display_qc_results(result, test_phase="QC Test", verbose=False):
 
         print(f"   {color}{status_icon} {slot_position} Slot{slot_num}: FEMB {femb_id} - {status_text}{Style.RESET_ALL}")
         print(f"      Files: {Fore.RED}{fault_count} faults{Style.RESET_ALL}, {Fore.GREEN}{pass_count} passes{Style.RESET_ALL}")
-        print(f"      Tests: {len(tests_found)}/16 found")
+        required = result.slot_required_tests.get(slot_num, list(range(1, 17)))
+        print(f"      Tests: {len(tests_found & set(required))}/{len(required)} found")
         if missing_tests:
             print(f"      {Fore.YELLOW}Missing tests: t{', t'.join(map(str, missing_tests))}{Style.RESET_ALL}")
 
@@ -367,7 +384,8 @@ def generate_qc_summary(test_phase, inform, qc_result, output_file):
                 status_text = "PASS" if passed else "FAIL"
                 f.write(f"  {slot_position} Slot{slot_num}: FEMB {femb_id} - {status_text}\n")
                 f.write(f"    Files: {fault_count} faults, {pass_count} passes\n")
-                f.write(f"    Tests: {len(tests_found)}/16 found\n")
+                required = qc_result.slot_required_tests.get(slot_num, list(range(1, 17)))
+                f.write(f"    Tests: {len(tests_found & set(required))}/{len(required)} found\n")
 
                 if not passed:
                     all_passed = False

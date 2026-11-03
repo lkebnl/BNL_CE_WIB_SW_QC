@@ -839,9 +839,12 @@ class ana_tools:
                                 check = False
                                 check_issue.append("ch {} Line range issue lower than 20: {}".format(ch, line_range))
                         else:
-                            if line_range < 40:
+                            #   linear range in DAC steps: 14 mV/fC is a fine scan (step 1),
+                            #   the other gains a coarse scan (step 8: 0, 8, ..., 56)
+                            lr_th = 55 if '14_0' in fname_1 else 48
+                            if line_range < lr_th:
                                 check = False
-                                check_issue.append("ch {} Line range issue lower than 50: {}".format(ch, line_range))
+                                check_issue.append("ch {} Line range issue lower than {} DAC: {}".format(ch, lr_th, line_range))
                         if '4_7' in fname_1:
                             plt.plot(dac_np * dac_du / 1000 * 185, pk_np[ch])
                             if gain > 135:

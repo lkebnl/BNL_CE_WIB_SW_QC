@@ -666,7 +666,7 @@ class QC_reports:
             plt.savefig(fp + 'SE_200_Gain_Pulse_ErrorBar.png', transparent=True)
             plt.close()
             # plot 2
-            plt.figure(figsize=(16, 9))
+            plt.figure(figsize=(9, 5))
             x = [0.5, 1, 2, 3]
             x_sticks = ()
             SE_900_4_7mV_ppk = [
