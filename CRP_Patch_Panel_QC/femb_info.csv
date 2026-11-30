@@ -1,0 +1,10 @@
+﻿QC_data_root_folder,/mnt/data/
+tester,lke
+SLOT0, 
+SLOT1, 
+SLOT2,123
+SLOT3, 
+test_site,BNL_CTS_01
+toy_TPC,y
+comment,"PatchPanel_SN=123,HWDB_QR=https://"
+top_path,/mnt/data/

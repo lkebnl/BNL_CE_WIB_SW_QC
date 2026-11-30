@@ -1,0 +1,23 @@
+{
+  "Warm_Checkout": {
+    "data_path": "/mnt/data//FEMB_QC/Data/Time_2026_11/13_17_49_31_CTS_BNL_CTS_01_S2BNL_CRU-PP_IO-1889-1B_00307_RT_CHK/",
+    "report_path": "/mnt/data//FEMB_QC/Report/Time_2026_11/13_17_49_31_CTS_BNL_CTS_01_S2BNL_CRU-PP_IO-1889-1B_00307_RT_CHK/",
+    "timestamp": 1794592266.0023518
+  },
+  "latest": {
+    "data_path": "/mnt/data//FEMB_QC/Data/Time_2026_11/13_17_49_31_CTS_BNL_CTS_01_S2BNL_CRU-PP_IO-1889-1B_00307_RT_CHK/",
+    "report_path": "/mnt/data//FEMB_QC/Report/Time_2026_11/13_17_49_31_CTS_BNL_CTS_01_S2BNL_CRU-PP_IO-1889-1B_00307_RT_CHK/",
+    "qc_type": "Warm_Checkout",
+    "timestamp": 1794592266.0023558
+  },
+  "Cold_Checkout": {
+    "data_path": "/mnt/data//FEMB_QC/Data/Time_2026_11/13_16_09_10_CTS_BNL_CTS_01_S2BNL_CRU-PP_IO-1889-1B_00168_LN_CHK/",
+    "report_path": "/mnt/data//FEMB_QC/Report/Time_2026_11/13_16_09_10_CTS_BNL_CTS_01_S2BNL_CRU-PP_IO-1889-1B_00168_LN_CHK/",
+    "timestamp": 1794586249.1042156
+  },
+  "Final_Checkout": {
+    "data_path": "/mnt/data//FEMB_QC/Data/Time_2026_11/13_17_13_38_CTS_BNL_CTS_01_S2BNL_CRU-PP_IO-1889-1B_00168_RT_CHK/",
+    "report_path": "/mnt/data//FEMB_QC/Report/Time_2026_11/13_17_13_38_CTS_BNL_CTS_01_S2BNL_CRU-PP_IO-1889-1B_00168_RT_CHK/",
+    "timestamp": 1794590114.2936695
+  }
+}

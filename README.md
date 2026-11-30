@@ -123,4 +123,56 @@ python3 QC_report_all.py femb0_femb1_femb2_femb3_RT_0pF
 ```
 Specific tasks and fembs can be specified uisng ``-t`` and ``-n`` flags.
 
+## Change Log (QC analysis / report)
+Newest first. Read this section to recall what was changed and why.
 
+### 2026-11-29 (CRP_Patch_Panel_QC, not in git yet)
+- Email notifications (and the summary file attached to them) now say "CRP Patch Panel" instead of FEMB / CE Box:
+  `CTS_Patch_Panel_top.py` (visual inspection fail, assembly complete, QC complete), `qc_utils.py` (critical current failure),
+  `CTS_Real_Time_Monitor.py` (QC results), `qc_results.py` (summary attachment). "called by CTS_FEMB_QC_top.py" -> `CTS_Patch_Panel_top.py`
+  in `qc_utils.py`, `cts_cryo_uart.py`, `cts_ssh_FEMB.py`.
+- Removed the "Please confirm that the TERMINAL 'CTS Monitor' has been launched" confirm (the monitor is no longer launched).
+- Terminal prompts "CE test structure / CE box support structure / CE Box" -> "CRP Patch Panel test structure / CRP Patch Panel"
+  in `CTS_Patch_Panel_top.py` (e.g. "Please install the CRP Patch Panel test structure into CTS"); `GUI/State_List.py` states 1 and 6 renamed.
+- Start banner "WELCOME TO CTS COLD ELECTRONICS QC SYSTEM" -> "WELCOME TO CTS CRP PATCH PANEL QC SYSTEM".
+- Removed the "Which CTS slot is the Patch Panel installed in?" question and its 4-slot list; slot is fixed to Slot 2 (`slot_choice = '2'`, it was already hardcoded).
+- Open: some terminal prints still say FEMB (e.g. "FEMB warm checkout", "FEMB IDs"); `GUI/pop_window.py` still has a "CE Box SN" field.
+
+### 2026-11-16 (CRP_Patch_Panel_QC, not in git yet)
+- Pop-up slides now come from `CRP_Patch_Panel_QC/GUI/CRP_Patch_Panel_CTS_QC_popup_v5.pdf` (35 pages).
+  `python3 GUI/slides_converter.py` writes page N to `GUI/output_pngs/N.png` (needs `pdf2image`, installed with pip --user).
+  Old 18 PNGs kept in `GUI/output_pngs_old_20261007/`.
+- `CTS_Patch_Panel_top.py`: `popup_png(page)` / `show_popup_pages(title, pages)`; every step shows its own slide pages:
+  1 safety, 2 CTS checkout, 3 LN2 fill, 4 visual inspection, 5 QR scan, 6-8 power chain, 9-12 adaptor boards,
+  13-14 data chain, 15-17 cable bundle, 18-20 install in CTS, 21-23 remove from CTS, 24-25 bundle off,
+  26-27 data chain off, 28-29 boards off, 30-31 power cables off, 32 / 33 package PASS / FAIL, 34 accessories back.
+  Page 35 (STOP, call the Tech Coordinator) is not used yet. The old "Components & Tools" popup was dropped (now on page 1).
+- `CRP_Patch_Panel_QC/init_setup.csv` copied from the main `init_setup.csv` (moved to the BNL_CE test site); old file kept as `init_setup.csv.old_site`.
+- Desktop launcher "CTS Patch Panel QC" -> `~/cts_patch_panel.sh` (tmux session `cts_patch_panel_qc`).
+
+### 2026-11-03 (commit e08fad7 "update item 6 analysis")
+- **Item 17 only for board rev L and later.** Rev D-K boards are judged on items 1-16; rev L-T (or unknown rev) on items 1-17.
+  The rev letter is taken from the FEMB ID (`1865-1X` / `1826-1X`).
+  - Logic: `QC_components/report_style.py` (`board_rev`, `required_items`, `ITEM17_FIRST_REV = 'L'`).
+  - Used by the Final Report (`All_Report.py: final_report`) and by the warm/cold pass check (`qc_results.py: analyze_test_results`),
+    which drives the console summary, e-mail and disassembly result.
+  - On older boards item 17 is still shown if it was run, marked "not counted"; if not run it shows N/A.
+- **Item 6 linear-range limit** (`QC_tools.py: GetGain`, 200 mV non-SGP1 branch):
+  DAC >= 55 at 14 mV/fC (fine scan, step 1), DAC >= 48 at 4.7 / 7.8 / 25 mV/fC (coarse scan, step 8). Was DAC >= 40 for all.
+  - Basis: 515 board-runs; normal channels are >= 56 at 14 mV/fC and 48 or 56 at the other gains.
+  - Triggered by BNL_FEMB_IO-1826-1L_00027 ch17 (LN, 2026-08-03): gain +11 %, linear range DAC 53; it passed under the old limit.
+    It was normal in the 2026-09-28 retest, so the likely cause is the Aug 3 setup (connector / cable / CE box).
+  - Temporary value; a full threshold study is still to do.
+- **Console result fix** (`All_Report.py: section_report`): `if Status:` -> `if Status == 'P':`. Before, a failed item was printed as PASS.
+- **Engineering-style reports**: item reports and the Final Report use shared blocks from `QC_components/report_style.py`
+  (header table, PASS/FAIL badges, summary table, footer); `md_to_html_converter.py` CSS updated.
+
+### 2026-10-22 (commit 2985580)
+- **Item 5 noise plots** (`QC_components/rms_plot.py`, called from `QC_report.py`): All_Configuration figure in a 2x4 layout,
+  a fixed colour-blind-safe colour per gain, a one-line colour key and larger text.
+
+### Not changed on purpose / open items
+- CHKPulse criteria: not modified (to be corrected later by the maintainer).
+- Threshold study for Item 6 (relative-to-board-median check, RT vs LN limits): to do.
+- E-mail "Overall Result" line (`total_faults == 0`) ignores missing items: not fixed yet.
+- Item 6 Line_range plot y-axis label says mV but the unit is fC: not fixed yet.
