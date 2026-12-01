@@ -126,6 +126,33 @@ Specific tasks and fembs can be specified uisng ``-t`` and ``-n`` flags.
 ## Change Log (QC analysis / report)
 Newest first. Read this section to recall what was changed and why.
 
+### 2026-12-01 (CRP_Patch_Panel_QC, not in git yet)
+- CTS link failure -> manual fallback. `cts_cryo_uart.py`: choosing "Take over manually" now returns at once (no extra 5 retries
+  / second question). Order is always: 5 auto retries (10 s apart) -> email + 6-step instructions -> "fixed? (y/n)".
+  `cts_init_setup(auto_retries=5)` rescans 5 times when no serial port exists (startup used to ask at once);
+  `cryo_create()` retries the port 5 times, then scans with `auto_retries=0`. A status read gives up after 5 tries and asks
+  Fixed?/manual instead of hanging; the port scan is non-interactive (a non-CTS port cannot hang it); `manual_flg` is cleared
+  when a re-scan finds the CTS; new `cryo_idle()`; `cryo_cmd()` returns None on link failure; the "CTS Connection FAILED"
+  email now reads init_setup.csv; the background warm-gas thread uses `interactive=False` (never prompts).
+- `CTS_Patch_Panel_top.py`: new `cts_fallback_to_manual()` / `confirm_cts_state()` / `manual_warm_gas_purge()`. Every automatic
+  CTS step (dewar check, warm gas purge, IDLE, cool-down, warm-up) switches to the manual instructions when it fails;
+  cool-down resumes at the failed step (`_cool_done`). Manual IDLE and warm-up STATE 2 / STATE 1 now need a 'Y' confirm.
+  2nd-structure mode: a manual dewar refill is now followed by the 20-min warm gas purge.
+- Same CTS link fix applied to the FEMB QC flow: root `cts_cryo_uart.py` now = Patch Panel version + its FEMB-only
+  extras (`self.email_info`, serial-error email, `email_info` args on warm-gas calls); `CTS_FEMB_QC_top.py` gets
+  `cts_fallback_to_manual()` at every CTS step (no warm pre-conditioning there; 2 level checks during/after cold QC).
+- Flow charts of the new logic: `CTS_Manual_Fallback.md` (repo root).
+- Tested with a simulated serial port (no port / silent port); not yet run against the real CTS.
+
+### 2026-11-30 (CRP_Patch_Panel_QC, not in git yet)
+- Welcome banner now shows "I acknowledge the connectors on CRP patch panel are fragile, and I will handle them tenderly and carefully."
+  and asks "Please enter your name to acknowledge:" (empty name is rejected and re-asked).
+- Pop-up pictures now fill all the screen space left over by the header/form/buttons (`GUI/pop_window.py`: new
+  `_fit_photo()` / `_free_height()` used by `show_image_popup`, `show_visual_inspection_popup`, `show_patch_panel_scan_popup`,
+  `show_patch_panel_disassembly_popup`). `image_scale=0.8` -> 1.0 at the 3 call sites in `CTS_Patch_Panel_top.py`.
+  Scan popup: "Confirm & Continue" moved to its own bottom bar (it used to float over the picture).
+  Visual inspection reserves room for the FAIL-reason row. On 2560x1440 the slide is 2359x1328 in step pop-ups.
+
 ### 2026-11-29 (CRP_Patch_Panel_QC, not in git yet)
 - Email notifications (and the summary file attached to them) now say "CRP Patch Panel" instead of FEMB / CE Box:
   `CTS_Patch_Panel_top.py` (visual inspection fail, assembly complete, QC complete), `qc_utils.py` (critical current failure),

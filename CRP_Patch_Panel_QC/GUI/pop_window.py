@@ -3,6 +3,27 @@ import tkinter as tk
 from tkinter import ttk
 from PIL import Image, ImageTk
 
+
+def _fit_photo(root, image_path, max_w, max_h, image_scale=1.0):
+    """
+    Return a PhotoImage of image_path scaled (keeping aspect ratio) to the
+    largest size that fits in max_w x max_h. The space is measured from the
+    popup itself (see _free_height), so the picture fills the whole screen
+    area left over by the header / form / buttons.
+    """
+    img = Image.open(image_path)
+    ratio = min(max_w / img.width, max_h / img.height) * image_scale
+    w = max(1, int(img.width * ratio))
+    h = max(1, int(img.height * ratio))
+    return ImageTk.PhotoImage(img.resize((w, h), Image.Resampling.LANCZOS), master=root)
+
+
+def _free_height(root, screen_height, reserve=0):
+    """Screen height not yet requested by the widgets packed so far."""
+    root.update_idletasks()
+    return max(150, screen_height - root.winfo_reqheight() - reserve - 6)
+
+
 def show_image_popup(
     title="Image Viewer",
     image_path=None,
@@ -56,31 +77,15 @@ def show_image_popup(
         main_frame,
         text="Confirm",
         command=close_window
-    ).pack(padx=pad_button, pady=pad_button)
+    ).pack(padx=pad_button, pady=(0, pad_main))
 
-    # === Image display ===
+    # === Image display (fills all remaining space) ===
     if image_path:
         try:
-            img = Image.open(image_path)
-
-            # Fit image to screen (keeping aspect ratio)
-            img_ratio = img.height / img.width
-            margin = max(50, int(100 * scale_factor))
-            target_width = screen_width - margin
-            target_height = int(target_width * img_ratio)
-
-            # If image too tall, scale by height instead
-            bottom_margin = max(80, int(150 * scale_factor))
-            if target_height > screen_height - bottom_margin:
-                target_height = screen_height - bottom_margin
-                target_width = int(target_height / img_ratio)
-
-            # Apply optional caller-supplied scale (default 1.0 = unchanged)
-            target_width = max(1, int(target_width * image_scale))
-            target_height = max(1, int(target_height * image_scale))
-
-            img = img.resize((target_width, target_height), Image.Resampling.LANCZOS)
-            photo = ImageTk.PhotoImage(img)
+            photo = _fit_photo(root, image_path,
+                               screen_width - pad_main * 2,
+                               _free_height(root, screen_height),
+                               image_scale)
 
             image_label = ttk.Label(main_frame, image=photo)
             image_label.image = photo
@@ -167,27 +172,6 @@ def show_visual_inspection_popup(
     img_container = tk.Frame(main_frame, bg='#2C3E50')
     img_container.pack(fill='both', expand=True)
 
-    if image_path:
-        try:
-            img = Image.open(image_path)
-            img_ratio = img.height / img.width
-            margin = max(50, int(100 * scale_factor))
-            target_width = screen_width - margin
-            target_height = int(target_width * img_ratio)
-            bottom_margin = max(220, int(260 * scale_factor))
-            if target_height > screen_height - bottom_margin:
-                target_height = screen_height - bottom_margin
-                target_width = int(target_height / img_ratio)
-            target_width = max(1, int(target_width * image_scale))
-            target_height = max(1, int(target_height * image_scale))
-            img = img.resize((target_width, target_height), Image.Resampling.LANCZOS)
-            photo = ImageTk.PhotoImage(img)
-            img_lbl = tk.Label(img_container, image=photo, bg='#2C3E50')
-            img_lbl.image = photo
-            img_lbl.pack(expand=True)
-        except Exception as img_err:
-            print(f"Error loading image: {img_err}")
-
     # === FAIL REASON (hidden until FAIL is clicked) ===
     reason_frame = tk.Frame(main_frame, bg='#34495E', padx=pad_large,
                             pady=max(8, int(12 * scale_factor)))
@@ -232,6 +216,22 @@ def show_visual_inspection_popup(
         pady=max(8, int(14 * scale_factor)),
         relief='raised', cursor='hand2', takefocus=False
     ).pack(side='left', expand=True, fill='x', padx=(pad_small, 0))
+
+    # === IMAGE — sized last so it fills all remaining height; the hidden
+    # FAIL-reason row is reserved so the buttons stay on screen after FAIL ===
+    if image_path:
+        try:
+            root.update_idletasks()
+            photo = _fit_photo(root, image_path,
+                               screen_width - pad_large * 2,
+                               _free_height(root, screen_height,
+                                            reserve=reason_frame.winfo_reqheight() + pad_medium),
+                               image_scale)
+            img_lbl = tk.Label(img_container, image=photo, bg='#2C3E50')
+            img_lbl.image = photo
+            img_lbl.pack(expand=True)
+        except Exception as img_err:
+            print(f"Error loading image: {img_err}")
 
     root.mainloop()
     return result
@@ -1226,45 +1226,19 @@ def show_patch_panel_scan_popup(
     entries['hwdb_qr'].bind('<Return>', lambda _evt: entries['sn_1'].focus_set())
     entries['sn_1'].bind('<Return>', lambda _evt: entries['sn_2'].focus_set())
 
-    # === IMAGE CONTAINER — fills all remaining height ===
-    img_container = tk.Frame(main_frame, bg='#2C3E50')
-    img_container.pack(fill='both', expand=True)
-
-    root.update_idletasks()
-    used_px = (header_frame.winfo_height() + form_frame.winfo_height()
-               + pad_medium * 6 + pad_large * 2)
-    remaining_px = max(150, screen_height - used_px)
-
-    if image_path:
-        try:
-            img = Image.open(image_path)
-            img_ratio = img.height / img.width
-            target_height = remaining_px - pad_medium * 2
-            target_width  = int(target_height / img_ratio)
-            max_w = screen_width - pad_large * 4
-            if target_width > max_w:
-                target_width  = max_w
-                target_height = int(target_width * img_ratio)
-            target_width  = max(1, int(target_width  * image_scale))
-            target_height = max(1, int(target_height * image_scale))
-            img   = img.resize((target_width, target_height), Image.Resampling.LANCZOS)
-            photo = ImageTk.PhotoImage(img)
-            img_lbl = tk.Label(img_container, image=photo, bg='#2C3E50')
-            img_lbl.image = photo
-            img_lbl.pack(expand=True)
-        except Exception as img_err:
-            print(f"Error loading image: {img_err}")
+    # === BOTTOM BAR (own row, so a full-size image never covers the button) ===
+    button_frame = tk.Frame(main_frame, bg='#2C3E50')
+    button_frame.pack(side='bottom', fill='x', pady=(pad_small, 0))
 
     error_label = tk.Label(
-        img_container, text="",
+        button_frame, text="",
         font=("Arial", font_size_error, "bold"),
         fg='#E74C3C', bg='#2C3E50'
     )
-    error_label.place(relx=0.02, rely=1.0, anchor='sw',
-                      y=-max(8, int(14 * scale_factor)))
+    error_label.pack(side='left', padx=(pad_large, 0))
 
     submit_btn = tk.Button(
-        img_container,
+        button_frame,
         text="Confirm & Continue",
         command=on_submit,
         font=("Arial", font_size_large, "bold"),
@@ -1274,9 +1248,23 @@ def show_patch_panel_scan_popup(
         relief='raised', cursor='hand2',
         takefocus=False
     )
-    submit_btn.place(relx=1.0, rely=1.0, anchor='se',
-                     x=-max(10, int(20 * scale_factor)),
-                     y=-max(8,  int(14 * scale_factor)))
+    submit_btn.pack(side='right', padx=(0, pad_large))
+
+    # === IMAGE CONTAINER — fills all remaining height ===
+    img_container = tk.Frame(main_frame, bg='#2C3E50')
+    img_container.pack(fill='both', expand=True)
+
+    if image_path:
+        try:
+            photo = _fit_photo(root, image_path,
+                               screen_width - pad_large * 2,
+                               _free_height(root, screen_height),
+                               image_scale)
+            img_lbl = tk.Label(img_container, image=photo, bg='#2C3E50')
+            img_lbl.image = photo
+            img_lbl.pack(expand=True)
+        except Exception as img_err:
+            print(f"Error loading image: {img_err}")
 
     entries['hwdb_qr'].focus_set()
     root.mainloop()
@@ -1414,7 +1402,7 @@ def show_patch_panel_disassembly_popup(
 
     # === ID VERIFICATION SECTION ===
     verify_frame = tk.Frame(main_frame, bg='#34495E', padx=pad_large, pady=max(8, int(15 * scale_factor)))
-    verify_frame.pack(fill='both', expand=True, pady=(0, pad_medium))
+    verify_frame.pack(fill='x', pady=(0, pad_medium))
 
     tk.Label(
         verify_frame, text="📋 Patch Panel SN Verification - Scan to Confirm",
@@ -1465,23 +1453,15 @@ def show_patch_panel_disassembly_popup(
     )
     status_label.grid(row=1, column=3, padx=pad_small, pady=max(4, int(8*scale_factor)), sticky='ew')
 
-    # === BOTTOM: Image display ===
+    # === BOTTOM: Image display (fills all remaining height) ===
     if image_path:
         try:
-            img = Image.open(image_path)
-            img_ratio = img.height / img.width
-            img_height_ratio = 0.45 if screen_height < 900 else 0.55 if screen_height < 1200 else 0.65
-            target_height = int(screen_height * img_height_ratio)
-            target_width = int(target_height / img_ratio)
-            max_img_width = screen_width - pad_large * 4
-            if target_width > max_img_width:
-                target_width = max_img_width
-                target_height = int(target_width * img_ratio)
-            img = img.resize((target_width, target_height), Image.Resampling.LANCZOS)
-            photo = ImageTk.PhotoImage(img)
+            photo = _fit_photo(root, image_path,
+                               screen_width - pad_large * 2,
+                               _free_height(root, screen_height, reserve=pad_small))
             image_label = tk.Label(main_frame, image=photo, bg='#2C3E50')
             image_label.image = photo
-            image_label.pack(pady=(0, pad_small))
+            image_label.pack(expand=True, pady=(0, pad_small))
         except Exception as img_err:
             print(f"Error loading image: {img_err}")
 

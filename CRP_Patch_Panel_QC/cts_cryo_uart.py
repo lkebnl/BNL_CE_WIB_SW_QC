@@ -124,7 +124,49 @@ class cryobox:
         self.ser = None
         self.manual_flg = False
 
-    def cryo_create(self, email_info=None):
+    def _load_email_info(self):
+        """Email settings from init_setup.csv (None if unavailable)."""
+        try:
+            _cfg = {}
+            _csv = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'init_setup.csv')
+            with open(_csv, encoding='utf-8-sig') as _f:
+                for _line in _f:
+                    if ',' in _line:
+                        _k, _v = _line.strip().split(',', 1)
+                        _cfg[_k.strip()] = _v.strip()
+            return {'sender': _cfg['Email_Sender'], 'password': _cfg['Email_Password'],
+                    'receiver': _cfg['email_receiver'],
+                    'test_site': _cfg.get('karTest_Site', _cfg.get('test_site', 'CTS'))}
+        except Exception:
+            return None
+
+    def _ask_fixed_or_manual(self):
+        """
+        Ask the tester after a link failure.
+        Returns True to retry (issue fixed), False when the tester takes over
+        manually (manual_flg is set).
+        """
+        while True:
+            yorn = input("Fixed the issue? (Y/N): ").strip().lower()
+            if yorn == 'y':
+                return True
+            elif yorn == 'n':
+                yorn = input("Take over manually (y/n)").strip().lower()
+                if yorn == 'y':
+                    self.manual_flg = True
+                    return False
+            else:
+                print("Invalid input. Please enter 'Y' or 'N'.")
+
+    def cryo_create(self, email_info=None, interactive=True):
+        """
+        Open the CTS serial link.
+        Returns True when connected, False when the tester took over manually
+        (or, with interactive=False, when the link can't be opened -- used by
+        the background thread, which must not prompt).
+        """
+        if self.manual_flg:
+            return False
         while True:
             try:
                 self.ser = serial.Serial(self.portno,  115200, timeout=5, write_timeout=5, parity=serial.PARITY_NONE)
@@ -132,45 +174,44 @@ class cryobox:
                 time.sleep(0.5)  # Optional: allow hardware to stabilize
                 return True
             except serial.SerialException:
+                if not interactive:
+                    print("CTS Cryogenic box connection failed.")
+                    return False
                 print("Communication error, re-initilize.")
-                if self.cts_init_setup():
+                # Auto-retry raw serial connection 5 times (10 s apart)
+                for attempt in range(1, 6):
+                    print(Fore.YELLOW + f"  CTS no connection — retry {attempt}/5 in 10 s..." + Style.RESET_ALL)
+                    time.sleep(10)
+                    try:
+                        self.ser = serial.Serial(self.portno, 115200, timeout=5, write_timeout=5, parity=serial.PARITY_NONE)
+                        print(Fore.GREEN + f"  CTS reconnected on attempt {attempt}/5." + Style.RESET_ALL)
+                        time.sleep(0.5)
+                        return True
+                    except serial.SerialException:
+                        print(Fore.RED + f"  Attempt {attempt}/5 failed." + Style.RESET_ALL)
+
+                # Retries failed — send email, then scan the ports / ask tester
+                print(Fore.RED + "\nCan't build communication with CTS." + Style.RESET_ALL)
+                email_info = email_info or self._load_email_info()
+                if EMAIL_AVAILABLE and email_info:
+                    try:
+                        send_email.send_email(
+                            email_info['sender'],
+                            email_info['password'],
+                            email_info['receiver'],
+                            f"CTS Connection FAILED - {email_info.get('test_site', 'CTS')}",
+                            f"CTS Cryogenic box connection failed.\n"
+                            f"Port: {self.portno}\nManual intervention required."
+                        )
+                        print(Fore.YELLOW + "📧 Failure notification email sent." + Style.RESET_ALL)
+                    except Exception as e:
+                        print(Fore.YELLOW + f"⚠️  Failed to send email: {e}" + Style.RESET_ALL)
+                # Already retried 5 times above, so scan without auto-retries.
+                # cts_init_setup() returns False only when the tester takes over manually
+                if self.cts_init_setup(auto_retries=0):
                     print ("COM port for CTS is located")
                 else:
-                    # Auto-retry raw serial connection 5 times (10 s apart)
-                    reconnected = False
-                    for attempt in range(1, 6):
-                        print(Fore.YELLOW + f"  CTS no connection — retry {attempt}/5 in 10 s..." + Style.RESET_ALL)
-                        time.sleep(10)
-                        try:
-                            self.ser = serial.Serial(self.portno, 115200, timeout=5, write_timeout=5, parity=serial.PARITY_NONE)
-                            print(Fore.GREEN + f"  CTS reconnected on attempt {attempt}/5." + Style.RESET_ALL)
-                            time.sleep(0.5)
-                            reconnected = True
-                            break
-                        except serial.SerialException:
-                            print(Fore.RED + f"  Attempt {attempt}/5 failed." + Style.RESET_ALL)
-                    if reconnected:
-                        return True
-
-                    # All 5 attempts failed — send email then ask tester
-                    print(Fore.RED + "\nCan't build communication with CTS after 5 attempts." + Style.RESET_ALL)
-                    if EMAIL_AVAILABLE and email_info:
-                        try:
-                            send_email.send_email(
-                                email_info['sender'],
-                                email_info['password'],
-                                email_info['receiver'],
-                                f"CTS Connection FAILED - {email_info.get('test_site', 'CTS')}",
-                                f"CTS Cryogenic box connection failed after 5 auto-retry attempts.\n"
-                                f"Port: {self.portno}\nManual intervention required."
-                            )
-                            print(Fore.YELLOW + "📧 Failure notification email sent." + Style.RESET_ALL)
-                        except Exception as e:
-                            print(Fore.YELLOW + f"⚠️  Failed to send email: {e}" + Style.RESET_ALL)
-                    yorn = input("Can't build communication with CTS. Take over manually? (y/n): ")
-                    if 'Y' in yorn or 'y' in yorn:
-                        self.manual_flg = True
-                        return False
+                    return False
 
     def cryo_close(self):
         try: 
@@ -179,48 +220,29 @@ class cryobox:
         except Exception as e:
             print(f"Cryo Control Box Serial close error: {e}")
 
-    def uart_write(self, mode=b'1'):
+    def uart_write(self, mode=b'1', interactive=True):
+        """Returns True when written, False when the tester took over manually."""
         attempt = 0
         while True:
             try:
                 self.ser.write(mode+b'\r')
                 return True
-            except serial.SerialTimeoutException as e:
-                print(f"Cryo Control Box Serial write timeout error: {e}")
-                while True:
-                    yorn = input("Fixed the issue? (Y/N): ").strip().lower()
-                    if yorn == 'y':
-                        self.cryo_close()
-                        self.cryo_create()
-                        break
-                    elif yorn == 'n':
-                        yorn = input ("Take over manually (y/n)")
-                        if 'Y' in yorn or 'y' in yorn:
-                            self.manual_flg = True
-                            return False
-                    else:
-                        print("Invalid input. Please enter 'Y' or 'N'.")
             except Exception as e:
                 attempt += 1
-                if attempt < 5:
+                if attempt < 5 and not isinstance(e, serial.SerialTimeoutException):
                     print(f"Cryo Control Box Unexpected Serial error (attempt {attempt}/5): {e}, retrying...")
+                    time.sleep(1)
                     continue
                 attempt = 0
-                print(f"Cryo Control Box Unexpected Serial error: {e}")
+                print(f"Cryo Control Box Serial write error: {e}")
+                if not interactive:
+                    return False
                 print("Please call the tech coordinator to fix it.")
-                while True:
-                    yorn = input("Fixed the issue? (Y/N): ").strip().lower()
-                    if yorn == 'y':
-                        self.cryo_close()
-                        self.cryo_create()
-                        break
-                    elif yorn == 'n':
-                        yorn = input ("Take over manually (y/n)")
-                        if 'Y' in yorn or 'y' in yorn:
-                            self.manual_flg = True
-                            return False
-                    else:
-                        print("Invalid input. Please enter 'Y' or 'N'.")
+                if not self._ask_fixed_or_manual():
+                    return False
+                self.cryo_close()
+                if not self.cryo_create():
+                    return False
 
     def uart_read(self):
         try:
@@ -230,20 +252,31 @@ class cryobox:
             val = b''
         return val
 
-    def cryo_cmd(self, mode=b'1'):
+    def cryo_cmd(self, mode=b'1', max_tries=5, interactive=True):
+        """
+        Send a command. For b'm' (status) read until the 'Pressure=' reply.
+        Returns the parsed status ({} for other commands), or None when the
+        link failed and the tester took over manually (with interactive=False:
+        when the write failed or no status reply came after max_tries).
+        """
         rd = b''
-        parsed = {}
+        tries = 0
         while True:
-            self.uart_write(mode)
-            if mode==b'm':
-                time.sleep(2)
-                rd = rd + self.uart_read()
-                if b'Pressure='in rd:
-                    parsed = parse_uart_bytes(data=rd)
-                    break
-            else:
-                break
-        return parsed 
+            if not self.uart_write(mode, interactive=interactive):
+                return None
+            if mode != b'm':
+                return {}
+            time.sleep(2)
+            rd = rd + self.uart_read()
+            if b'Pressure=' in rd:
+                return parse_uart_bytes(data=rd)
+            tries += 1
+            if tries >= max_tries:
+                print(Fore.RED + f"No status reply from CTS after {tries} tries." + Style.RESET_ALL)
+                if not interactive or not self._ask_fixed_or_manual():
+                    return None
+                tries = 0
+                rd = b''
 
     def chamber_level(self, parsed):
         levelstats=[0,0,0,0,0,0,0,0]
@@ -268,7 +301,15 @@ class cryobox:
         if (levelstats[7] ==4 ): TC_level = 5 #overfill#error
         return TC_level, dewar_level
 
-    def cts_init_setup(self):
+    def cts_init_setup(self, auto_retries=5):
+        """
+        Scan the serial ports for the CTS box.
+        If no serial port exists, rescan auto_retries times (10 s apart) before
+        emailing and asking the tester.
+        Returns True when found (manual_flg is cleared), False only when the
+        tester takes over manually.
+        """
+        first_scan = True
         while True:
             try:
                 # If port is hardcoded, skip scan and use it directly
@@ -283,20 +324,27 @@ class cryobox:
                 if 'Y' in yorn or 'y' in yorn:
                     self.manual_flg = True
                     return False
- 
+                continue
+
+            # First scan found nothing: retry automatically before asking the tester
+            if len(portnos) == 0 and first_scan:
+                for attempt in range(1, auto_retries + 1):
+                    print(Fore.YELLOW + f"  No CTS serial port found — retry {attempt}/{auto_retries} in 10 s..." + Style.RESET_ALL)
+                    time.sleep(10)
+                    portnos = get_serial_ports()
+                    if portnos:
+                        print(Fore.GREEN + f"  Serial port found on attempt {attempt}/{auto_retries}: {portnos}" + Style.RESET_ALL)
+                        break
+                    print(Fore.RED + f"  Attempt {attempt}/{auto_retries} failed." + Style.RESET_ALL)
+            first_scan = False
+
             if len(portnos) == 0:
                 print ("No available serial port exists, please check connection")
-                if EMAIL_AVAILABLE:
+                email_info = self._load_email_info()
+                if EMAIL_AVAILABLE and email_info:
                     try:
-                        _cfg = {}
-                        _csv = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'init_setup.csv')
-                        with open(_csv) as _f:
-                            for _line in _f:
-                                if ',' in _line:
-                                    _k, _v = _line.strip().split(',', 1)
-                                    _cfg[_k.strip()] = _v.strip()
                         send_email.send_email(
-                            _cfg['Email_Sender'], _cfg['Email_Password'], _cfg['email_receiver'],
+                            email_info['sender'], email_info['password'], email_info['receiver'],
                             "ACTION REQUIRED: CTS lost connection - no serial port found",
                             "No available serial port found for CTS.\nPlease check the USB connection and power cycle the CTS control box."
                         )
@@ -317,6 +365,7 @@ class cryobox:
                     if 'Y' in yorn or 'y' in yorn:
                         self.manual_flg = True
                         return False
+                    continue
  
             for portno in portnos:
                 self.portno = portno
@@ -324,11 +373,14 @@ class cryobox:
                     self.ser = serial.Serial(self.portno,  115200, timeout=5, write_timeout=5, parity=serial.PARITY_NONE)
                     print(f"COM port {self.portno} is connected.")
                     time.sleep(0.5)  # Optional: allow hardware to stabilize
-                    parsed = self.cryo_cmd(mode = b'm')
-                    if 'LevelSensor' in parsed.keys():
+                    # Non-interactive: a port that is not the CTS must not hang or prompt
+                    parsed = self.cryo_cmd(mode = b'm', max_tries=3, interactive=False)
+                    self.cryo_close()
+                    if parsed and 'LevelSensor' in parsed.keys():
                         print("CTS Cryogenic box is identified.")
-                        self.cryo_close()
+                        self.manual_flg = False
                         return True
+                    print(f"COM port {self.portno} is not for CTS control box.")
                 except serial.SerialException:
                     print(f"COM port {self.portno} is not for CTS control box.")
                     pass
@@ -338,14 +390,25 @@ class cryobox:
                 self.manual_flg = True
                 return False
  
+    def cryo_idle(self, interactive=True):
+        """Set CTS to STATE 1 (IDLE). False if the link failed / tester took over manually."""
+        if self.manual_flg:
+            return False
+        if self.cryo_create(interactive=interactive):
+            parsed = self.cryo_cmd(mode=b'1', interactive=interactive)
+            self.cryo_close()
+            return parsed is not None
+        return False
+
     def cryo_warmgas(self, waitminutes = 1):
         if self.manual_flg:
             return False
 
         if self.cryo_create():
             parsed = self.cryo_cmd(mode=b'2')
-            parsed = self.cryo_cmd(mode=b'm')
             self.cryo_close()
+            if parsed is None:
+                return False
 
             # Use countdown timer with animation
             completed = countdown_timer(
@@ -354,13 +417,7 @@ class cryobox:
                 allow_skip=True
             )
 
-            if self.cryo_create():
-                parsed = self.cryo_cmd(mode=b'1')
-                parsed = self.cryo_cmd(mode=b'm')
-                self.cryo_close()
-                return True
-            else:
-                return False
+            return self.cryo_idle()
         else:
             return False
 
@@ -377,8 +434,9 @@ class cryobox:
 
         if self.cryo_create():
             parsed = self.cryo_cmd(mode=b'2')
-            parsed = self.cryo_cmd(mode=b'm')
             self.cryo_close()
+            if parsed is None:
+                return None
             print(f"CTS Warm Gas started - will be ready in {waitminutes} minutes")
             # Return the timestamp when CTS will be ready
             ready_time = time.time() + (waitminutes * 60)
@@ -386,7 +444,7 @@ class cryobox:
         else:
             return None
 
-    def cryo_warmgas_finish(self):
+    def cryo_warmgas_finish(self, interactive=True):
         """
         Finish warm gas mode by setting CTS to IDLE state.
         Call this after the wait time has elapsed.
@@ -394,17 +452,10 @@ class cryobox:
         Returns:
             bool: True if successful, False otherwise
         """
-        if self.manual_flg:
-            return False
-
-        if self.cryo_create():
-            parsed = self.cryo_cmd(mode=b'1')  # Set to IDLE
-            parsed = self.cryo_cmd(mode=b'm')
-            self.cryo_close()
+        if self.cryo_idle(interactive=interactive):
             print("CTS Warm Gas completed - CTS is now in IDLE state")
             return True
-        else:
-            return False
+        return False
 
     def cryo_coldgas(self, waitminutes = 5):
         if self.manual_flg:
@@ -412,8 +463,9 @@ class cryobox:
 
         if self.cryo_create():
             parsed = self.cryo_cmd(mode=b'3')
-            parsed = self.cryo_cmd(mode=b'm')
             self.cryo_close()
+            if parsed is None:
+                return False
 
             # Use countdown timer with animation
             completed = countdown_timer(
@@ -447,6 +499,8 @@ class cryobox:
         if self.cryo_create():
             parsed = self.cryo_cmd(mode=b'4')
             self.cryo_close()
+            if parsed is None:
+                return False
         else:
             return False
 
@@ -457,9 +511,13 @@ class cryobox:
             time.sleep(20)
             check_count += 1
 
-            if self.cryo_create():
-                parsed =  self.cryo_cmd(mode=b'm')
-                self.cryo_close()
+            if not self.cryo_create():
+                return False  # tester took over manually
+            parsed =  self.cryo_cmd(mode=b'm')
+            self.cryo_close()
+            if not parsed or 'LevelSensor' not in parsed:
+                return False  # tester took over manually
+            if True:
                 tc_level, dewar_level = self.chamber_level(parsed)
                 tgap = time.time_ns()//1e9 - t0
 
@@ -538,10 +596,10 @@ Script: {os.path.basename(__file__)} (called by CTS_Patch_Panel_top.py)
         if self.cryo_create():
             parsed = self.cryo_cmd(mode = b'm')
             self.cryo_close()
-            tc_level, dewar_level = self.chamber_level(parsed)
-            return tc_level, dewar_level 
-        else:
-            return -1, -1
+            if parsed and 'LevelSensor' in parsed:
+                tc_level, dewar_level = self.chamber_level(parsed)
+                return tc_level, dewar_level
+        return -1, -1  # link failed -- tester took over manually
 
 
 if __name__=="__main__":

@@ -66,6 +66,41 @@ def print_separator(char="-", length=70):
     """Print a separator line"""
     print(Fore.CYAN + char * length + Style.RESET_ALL)
 
+def cts_fallback_to_manual(step_name):
+    """
+    Automatic CTS control failed at step_name (the tester chose to take over
+    manually): run this step and every later CTS step with the manual
+    instructions.
+    """
+    global cryo_auto_mode, cts_manual_mode
+    cryo_auto_mode = False
+    cts_manual_mode = True
+    print_status('warning', f"CTS automatic control failed at: {step_name}")
+    print(Fore.YELLOW + "⚠️  Switched to MANUAL CTS mode - follow the instructions below to continue." + Style.RESET_ALL)
+
+def confirm_cts_state(state_text):
+    """Ask the operator to set the CTS by hand and confirm with 'Y'."""
+    while True:
+        ans = input(Fore.YELLOW + f"Please set CTS to {state_text}, then enter 'Y' >> " + Style.RESET_ALL)
+        if ans.strip().upper() == 'Y':
+            print_status('success', f"CTS {state_text} confirmed")
+            return
+        print_status('error', "Invalid input. Please enter 'Y'")
+
+def manual_warm_gas_purge(minutes=20):
+    """Manual warm gas purge: STATE 2, countdown, back to STATE 1 (IDLE)."""
+    print("\n" + Fore.YELLOW + "=" * 70)
+    print(f"  MANUAL WARM GAS PURGE REQUIRED ({minutes} minutes)")
+    print("=" * 70 + Style.RESET_ALL)
+    confirm_cts_state("STATE 2 (Warm Gas)")
+    countdown_timer(
+        total_seconds=minutes*60,
+        message=f"CTS Warm Gas Purge ({minutes} min)",
+        allow_skip=True
+    )
+    print(Fore.GREEN + "\n✓ Warm gas purge time elapsed" + Style.RESET_ALL)
+    confirm_cts_state("STATE 1 (IDLE)")
+
 def print_progress_bar(current, total, prefix="Progress", length=40):
     """Print a progress bar"""
     percent = int((current / total) * 100)
@@ -112,7 +147,7 @@ def background_timer_reminder(wait_seconds, task_name, ready_message, cryo=None)
         time.sleep(wait_seconds)
         if cryo is not None:
             try:
-                cryo.cryo_warmgas_finish()
+                cryo.cryo_warmgas_finish(interactive=False)
             except Exception:
                 pass
     timer = threading.Thread(target=timer_thread, daemon=True)
@@ -218,7 +253,12 @@ print(Fore.CYAN + "=" * 70)
 print("  WELCOME TO CTS CRP PATCH PANEL QC SYSTEM")
 print("  Brookhaven National Laboratory (BNL)")
 print("=" * 70 + Style.RESET_ALL)
-input_name = input('Please enter your name:\n' + Fore.YELLOW + '>> ' + Style.RESET_ALL)
+print(Fore.YELLOW + "\nI acknowledge the connectors on CRP patch panel are fragile, and I will handle them tenderly and carefully." + Style.RESET_ALL)
+while True:
+    input_name = input('Please enter your name to acknowledge:\n' + Fore.YELLOW + '>> ' + Style.RESET_ALL).strip()
+    if input_name:
+        break
+    print_status('error', "Name is required to acknowledge.")
 receiver = get_email()
 update_email_receiver_in_config(receiver)
 print(Fore.YELLOW + "\nIs there a CRP Patch Panel test structure in the CTS chamber now?" + Style.RESET_ALL)
@@ -399,6 +439,9 @@ if not is_2nd_ce_box:
         while refill_needed:
             print_status('info', "Checking dewar level via CTS...")
             tc_level, dewar_level = cryo.cts_status()
+            if cryo.manual_flg:
+                cts_fallback_to_manual("Dewar level check")
+                break
 
             print(Fore.CYAN + f"Current Dewar Level: {dewar_level}" + Style.RESET_ALL)
 
@@ -442,6 +485,9 @@ if not is_2nd_ce_box:
                 if refill_performed and refill_needed:
                     print_status('info', "Verifying dewar level after refill...")
                     tc_level, dewar_level = cryo.cts_status()
+                    if cryo.manual_flg:
+                        cts_fallback_to_manual("Dewar level check")
+                        break
                     print(Fore.CYAN + f"Verified Dewar Level: {dewar_level}" + Style.RESET_ALL)
 
                     if dewar_level < DEWAR_LEVEL_THRESHOLD:
@@ -474,7 +520,7 @@ if not is_2nd_ce_box:
                 refill_needed = False  # Exit loop
 
         # If refill was performed, start automatic warm gas purge in background (20 minutes)
-        if refill_performed:
+        if refill_performed and cryo_auto_mode:
             print_status('info', "Starting automatic warm gas purge (20 minutes)...")
             cts_ready_time = cryo.cryo_warmgas_start(waitminutes=20)
             if cts_ready_time:
@@ -491,12 +537,13 @@ if not is_2nd_ce_box:
             else:
                 print_status('error', "Warm gas purge failed to start")
                 cts_ready_time = None
+                cts_fallback_to_manual("Warm gas purge start")
 
-    else:
-        # Manual mode - prompt user to check dewar level with verification loop
+    if not cryo_auto_mode:
+        # Manual mode (or auto failed above) - prompt user to check dewar level with verification loop
         print_status('warning', "Manual mode - please check dewar level manually")
 
-        refill_performed = False
+        refill_performed = globals().get('refill_performed', False)
         level_sufficient = False
 
         while not level_sufficient:
@@ -614,7 +661,7 @@ if 1 in state_list:
     _vi = pop.show_visual_inspection_popup(
         title="Patch Panel - Visual Inspection",
         image_path=popup_png(4),
-        image_scale=0.8   # use to tune size of picture inside pop-up
+        image_scale=1.0   # use to tune size of picture inside pop-up
     )
     visual_inspection_passed = _vi['passed']
 
@@ -634,7 +681,7 @@ if 1 in state_list:
         print_step("Scan Patch Panel QR Code (for record only)", 2, 6)
         _pp = pop.show_patch_panel_scan_popup(
             image_path=popup_png(5),
-            image_scale=0.8
+            image_scale=1.0
         )
         patch_panel_sn = _pp['patch_panel_sn']
         hwdb_qr = _pp['hwdb_qr']
@@ -691,7 +738,7 @@ Script: {MAIN_SCRIPT}
         print_step("Scan Patch Panel QR Code", 2, 6)
         _pp = pop.show_patch_panel_scan_popup(
             image_path=popup_png(5),
-            image_scale=0.8   # use to tune size of picture inside pop-up
+            image_scale=1.0   # use to tune size of picture inside pop-up
         )
         patch_panel_sn = _pp['patch_panel_sn']
         hwdb_qr = _pp['hwdb_qr']
@@ -958,6 +1005,9 @@ if is_2nd_ce_box:
         while refill_needed:
             print_status('info', "Checking dewar level via CTS...")
             tc_level, dewar_level = cryo.cts_status()
+            if cryo.manual_flg:
+                cts_fallback_to_manual("Dewar level check")
+                break
             print(Fore.CYAN + f"Current Dewar Level: {dewar_level}" + Style.RESET_ALL)
 
             if dewar_level < DEWAR_LEVEL_THRESHOLD:
@@ -989,7 +1039,7 @@ if is_2nd_ce_box:
                 refill_needed = False
 
         # If refill was performed, start warm gas purge
-        if refill_performed:
+        if refill_performed and cryo_auto_mode:
             print_status('info', "Starting warm gas purge (20 minutes)...")
             cts_ready_time = cryo.cryo_warmgas_start(waitminutes=20)
             if cts_ready_time:
@@ -1001,10 +1051,12 @@ if is_2nd_ce_box:
                     cryo=cryo
                 )
             else:
-                print_status('warning', "Warm gas purge failed to start - continuing")
-    else:
-        # Manual mode
+                print_status('warning', "Warm gas purge failed to start")
+                cts_fallback_to_manual("Warm gas purge start")
+    if not cryo_auto_mode:
+        # Manual mode (or auto failed above)
         print_status('warning', "Manual mode - please check dewar level manually")
+        refill_performed = globals().get('refill_performed', False)
         while True:
             print(Fore.CYAN + "\nIs the dewar level sufficient for testing?" + Style.RESET_ALL)
             print("Enter " + Fore.GREEN + "'Y'" + Style.RESET_ALL + " (Yes) or " + Fore.RED + "'N'" + Style.RESET_ALL + " (No)")
@@ -1018,8 +1070,11 @@ if is_2nd_ce_box:
                     image_path=popup_png(3)
                 )
                 input(Fore.YELLOW + "Press Enter when refill is complete..." + Style.RESET_ALL)
+                refill_performed = True
             else:
                 print_status('error', "Invalid input. Please enter 'Y' or 'N'")
+        if refill_performed:
+            manual_warm_gas_purge(20)
 
     print(Fore.CYAN + "=" * 70 + Style.RESET_ALL + "\n")
 
@@ -1059,10 +1114,10 @@ if 'cts_ready_time' in locals() and cts_ready_time is not None:
     print_status('info', "Setting CTS to IDLE state...")
     if cryo_auto_mode:
         if cryo.cryo_warmgas_finish():
-            print_status('success', "CTS is now in IDLE state - Ready to place CE into chamber")
+            print_status('success', "CTS is now in IDLE state - Ready to place CRP Patch Panel into chamber")
         else:
-            print_status('error', "Failed to set CTS to IDLE - please check manually")
-    else:
+            cts_fallback_to_manual("Set CTS to IDLE")
+    if not cryo_auto_mode:
         # Manual mode - prompt user to set to IDLE
         print(Fore.YELLOW + "\n⚠️  Please set CTS to STATE 1 (IDLE)" + Style.RESET_ALL)
         while True:
@@ -1095,14 +1150,12 @@ if 2 in state_list:
     ### Step 1: Set CTS to IDLE mode automatically
     print_step("Setting CTS to IDLE mode", 1, 3)
     if cryo_auto_mode:
-        if cryo.cryo_create():
-            cryo.cryo_cmd(mode=b'1')  # Set to STATE 1 (IDLE)
-            cryo.cryo_close()
+        if cryo.cryo_idle():
             print_status('success', "CTS is now in IDLE state")
         else:
-            print_status('warning', "Could not set CTS to IDLE automatically - please verify manually")
-    else:
-        print_status('info', "Manual mode - please ensure CTS is in IDLE state")
+            cts_fallback_to_manual("Set CTS to IDLE")
+    if not cryo_auto_mode:
+        confirm_cts_state("STATE 1 (IDLE)")
 
     ### Step 2: Turn off WIB power supply
     print_step("Turning OFF WIB power supply", 2, 3)
@@ -1182,14 +1235,12 @@ else:
     ### Set CTS to IDLE mode (even if Phase 2 skipped)
     print_status('info', "Setting CTS to IDLE mode...")
     if cryo_auto_mode:
-        if cryo.cryo_create():
-            cryo.cryo_cmd(mode=b'1')  # Set to STATE 1 (IDLE)
-            cryo.cryo_close()
+        if cryo.cryo_idle():
             print_status('success', "CTS is now in IDLE state")
         else:
-            print_status('warning', "Could not set CTS to IDLE automatically - please verify manually")
-    else:
-        print_status('info', "Manual mode - please ensure CTS is in IDLE state")
+            cts_fallback_to_manual("Set CTS to IDLE")
+    if not cryo_auto_mode:
+        confirm_cts_state("STATE 1 (IDLE)")
 
     ### Turn off WIB power supply (even if Phase 2 skipped)
     print_status('info', "Turning OFF WIB power supply...")
@@ -1256,8 +1307,8 @@ if 'cts_ready_time' in locals() and cts_ready_time is not None:
         if cryo.cryo_warmgas_finish():
             print_status('success', "CTS Warm Gas completed - CTS is now in IDLE state")
         else:
-            print_status('error', "Failed to complete CTS Warm Gas - please check manually")
-    else:
+            cts_fallback_to_manual("Set CTS to IDLE")
+    if not cryo_auto_mode:
         # Manual mode - prompt user to set to IDLE
         print(Fore.YELLOW + "\n⚠️  Please set CTS to STATE 1 (IDLE)" + Style.RESET_ALL)
         while True:
@@ -1671,6 +1722,7 @@ if 4 in state_list and not goto_disassembly:
     ### 32. CTS Cool Down Procedure
     print(Fore.CYAN + "🌡️  Initiating CTS cool down procedure..." + Style.RESET_ALL)
 
+    _cool_done = set()   # cool-down steps completed automatically
     if cryo_auto_mode:
         # Automatic CTS Control Mode
         print_status('info', "Automatic CTS control enabled")
@@ -1683,6 +1735,8 @@ if 4 in state_list and not goto_disassembly:
         ### 32.pre  Optional Warm Gas Pre-conditioning
         # Not executed on Cold QC retry (this cool-down block only runs once
         # per Cold QC entry; retries re-run the tests but not the cool-down).
+        # A failed step switches to manual; the manual steps below then start
+        # from the step that failed (_cool_done lists the steps already done).
         if cts_warmup_precool_wait > 0:
             print_step("Warm gas pre-conditioning", step_idx, n_cold_steps,
                        f"~{cts_warmup_precool_wait//60} min "
@@ -1690,44 +1744,52 @@ if 4 in state_list and not goto_disassembly:
             if cryo.cryo_warmgas_start(waitminutes=cts_warmup_precool_wait//60):
                 time.sleep(cts_warmup_precool_wait)
                 print_status('success', "Warm gas pre-conditioning completed")
+                _cool_done.add('warm')
             else:
-                print_status('error', "Warm gas pre-conditioning failed or manual control required")
+                cts_fallback_to_manual("Warm gas pre-conditioning")
             step_idx += 1
 
         ### 32a. Cold Gas Pre-cooling (5 minutes)
-        print_step("Cold gas pre-cooling", step_idx, n_cold_steps, "~5 min")
-        if cryo.cryo_coldgas(waitminutes=5):
-            print_status('success', "Cold gas pre-cooling completed")
-        else:
-            print_status('error', "Cold gas pre-cooling failed or manual control required")
-        step_idx += 1
+        if cryo_auto_mode:
+            print_step("Cold gas pre-cooling", step_idx, n_cold_steps, "~5 min")
+            if cryo.cryo_coldgas(waitminutes=5):
+                print_status('success', "Cold gas pre-cooling completed")
+                _cool_done.add('cold')
+            else:
+                cts_fallback_to_manual("Cold gas pre-cooling")
+            step_idx += 1
 
         ### 32b. LN₂ Immersion with Automatic Level Monitoring
-        print_step("LN₂ immersion with level monitoring", step_idx, n_cold_steps, f"~{cts_ln2_fill_wait//60} min")
-        # Prepare email info for timeout notification
-        email_info = {
-            'sender': sender,
-            'password': password,
-            'receiver': receiver,
-            'test_site': pre_info.get('test_site', 'CTS')
-        }
-        if cryo.cryo_immerse(waitminutes=cts_ln2_fill_wait//60, email_info=email_info):
-            print_status('success', "LN₂ immersion complete - Level 3 or 4 reached")
-        else:
-            print_status('error', "LN₂ immersion failed or manual control required")
-        step_idx += 1
+        if cryo_auto_mode:
+            print_step("LN₂ immersion with level monitoring", step_idx, n_cold_steps, f"~{cts_ln2_fill_wait//60} min")
+            # Prepare email info for timeout notification
+            email_info = {
+                'sender': sender,
+                'password': password,
+                'receiver': receiver,
+                'test_site': pre_info.get('test_site', 'CTS')
+            }
+            if cryo.cryo_immerse(waitminutes=cts_ln2_fill_wait//60, email_info=email_info):
+                print_status('success', "LN₂ immersion complete - Level 3 or 4 reached")
+                _cool_done.add('immerse')
+            else:
+                cts_fallback_to_manual("LN₂ immersion")
+            step_idx += 1
 
         ### 32c. Final Status Check
-        print_step("Checking CTS status", step_idx, n_cold_steps)
-        tc_level, dewar_level = cryo.cts_status()
-        if tc_level >= 3:
-            print_status('success', f"Chamber Level: {tc_level}, Dewar Level: {dewar_level}")
-        else:
-            print_status('warning', f"Chamber Level: {tc_level}, Dewar Level: {dewar_level}")
-            print(Fore.YELLOW + "⚠️  Level may be insufficient for cold testing" + Style.RESET_ALL)
+        if cryo_auto_mode:
+            print_step("Checking CTS status", step_idx, n_cold_steps)
+            tc_level, dewar_level = cryo.cts_status()
+            if cryo.manual_flg:
+                cts_fallback_to_manual("CTS status check")
+            elif tc_level >= 3:
+                print_status('success', f"Chamber Level: {tc_level}, Dewar Level: {dewar_level}")
+            else:
+                print_status('warning', f"Chamber Level: {tc_level}, Dewar Level: {dewar_level}")
+                print(Fore.YELLOW + "⚠️  Level may be insufficient for cold testing" + Style.RESET_ALL)
 
-    else:
-        # Manual CTS Control Mode
+    if not cryo_auto_mode:
+        # Manual CTS Control Mode (or auto failed above: skip the steps already done)
         print_status('warning', "Manual CTS control mode - follow instructions below")
 
         ### Manual Instructions
@@ -1741,7 +1803,7 @@ if 4 in state_list and not goto_disassembly:
         manual_step_idx = 1
 
         ### Optional Warm Gas Pre-conditioning
-        if cts_warmup_precool_wait > 0:
+        if cts_warmup_precool_wait > 0 and 'warm' not in _cool_done:
             print(Fore.CYAN
                   + f"Step {manual_step_idx}: Warm Gas Pre-conditioning "
                   + f"(~{cts_warmup_precool_wait//60} min "
@@ -1770,43 +1832,45 @@ if 4 in state_list and not goto_disassembly:
             )
             manual_step_idx += 1
 
-        print(Fore.CYAN + f"Step {manual_step_idx}: Cold Gas Pre-cooling (~5 minutes)" + Style.RESET_ALL)
-        print("  1. Set CTS to " + Fore.CYAN + "STATE 3 (Cold Gas)" + Style.RESET_ALL)
-        print("  2. Wait for 5-minute countdown")
+        if 'cold' not in _cool_done:
+            print(Fore.CYAN + f"Step {manual_step_idx}: Cold Gas Pre-cooling (~5 minutes)" + Style.RESET_ALL)
+            print("  1. Set CTS to " + Fore.CYAN + "STATE 3 (Cold Gas)" + Style.RESET_ALL)
+            print("  2. Wait for 5-minute countdown")
 
-        # Confirm cold gas mode is set
-        while True:
-            print(Fore.YELLOW + "\nHave you set CTS to STATE 3 (Cold Gas)?" + Style.RESET_ALL)
-            print("Enter " + Fore.GREEN + "'Y'" + Style.RESET_ALL + " when ready")
-            confirm_coldgas = input(Fore.YELLOW + '>> ' + Style.RESET_ALL)
-            if confirm_coldgas.upper() == 'Y':
-                print_status('success', "Cold gas mode confirmed")
-                break
-            else:
-                print_status('error', "Invalid input. Please enter 'Y'")
+            # Confirm cold gas mode is set
+            while True:
+                print(Fore.YELLOW + "\nHave you set CTS to STATE 3 (Cold Gas)?" + Style.RESET_ALL)
+                print("Enter " + Fore.GREEN + "'Y'" + Style.RESET_ALL + " when ready")
+                confirm_coldgas = input(Fore.YELLOW + '>> ' + Style.RESET_ALL)
+                if confirm_coldgas.upper() == 'Y':
+                    print_status('success', "Cold gas mode confirmed")
+                    break
+                else:
+                    print_status('error', "Invalid input. Please enter 'Y'")
 
-        # Display countdown timer (can be skipped with 'j')
-        countdown_timer(
-            total_seconds=5*60,
-            message="CTS Cold Gas Pre-cooling (5 min)",
-            allow_skip=False
-        )
-        manual_step_idx += 1
+            # Display countdown timer (can be skipped with 'j')
+            countdown_timer(
+                total_seconds=5*60,
+                message="CTS Cold Gas Pre-cooling (5 min)",
+                allow_skip=False
+            )
+            manual_step_idx += 1
 
-        print("\n" + Fore.CYAN + f"Step {manual_step_idx}: LN₂ Immersion (~{cts_ln2_fill_wait//60} minutes)" + Style.RESET_ALL)
-        print("  1. Set CTS to " + Fore.CYAN + "STATE 4 (LN₂ Immersion)" + Style.RESET_ALL)
-        print(f"  2. Wait for LN₂ to reach " + Fore.CYAN + "LEVEL 3 or 4" + Style.RESET_ALL)
-        print(f"  3. Monitor level sensors every few minutes")
-        print(f"  4. Expected wait time: ~{cts_ln2_fill_wait//60} minutes")
+        if 'immerse' not in _cool_done:
+            print("\n" + Fore.CYAN + f"Step {manual_step_idx}: LN₂ Immersion (~{cts_ln2_fill_wait//60} minutes)" + Style.RESET_ALL)
+            print("  1. Set CTS to " + Fore.CYAN + "STATE 4 (LN₂ Immersion)" + Style.RESET_ALL)
+            print(f"  2. Wait for LN₂ to reach " + Fore.CYAN + "LEVEL 3 or 4" + Style.RESET_ALL)
+            print(f"  3. Monitor level sensors every few minutes")
+            print(f"  4. Expected wait time: ~{cts_ln2_fill_wait//60} minutes")
 
-        ### LN2 Refill Wait Timer
-        timer_count(
-            start_message=f"⏰ Wait for LN2 Refill (~{cts_ln2_fill_wait//60} min)!",
-            exit_hint="Type 's' to stop",
-            end_message="✅ Timer complete!",
-            auto_exit_seconds=cts_ln2_fill_wait,
-            exit_chars=['s', 'stop']
-        )
+            ### LN2 Refill Wait Timer
+            timer_count(
+                start_message=f"⏰ Wait for LN2 Refill (~{cts_ln2_fill_wait//60} min)!",
+                exit_hint="Type 's' to stop",
+                end_message="✅ Timer complete!",
+                auto_exit_seconds=cts_ln2_fill_wait,
+                exit_chars=['s', 'stop']
+            )
 
         # Confirm LN2 Level
         print("\n" + Fore.CYAN + "=" * 70)
@@ -2006,7 +2070,9 @@ if 4 in state_list and not goto_disassembly:
                 if cryo_auto_mode:
                     print_step("Final CTS LN₂ level check", estimated_time="<5 sec")
                     tc_level, dewar_level = cryo.cts_status()
-                    if tc_level >= 3:
+                    if cryo.manual_flg:
+                        cts_fallback_to_manual("Final CTS LN₂ level check")
+                    elif tc_level >= 3:
                         print_status('success', f"LN₂ Level maintained - Chamber: Level {tc_level}, Dewar: {dewar_level}")
                     else:
                         print_status('warning', f"LN₂ Level depleted - Chamber: Level {tc_level}, Dewar: {dewar_level}")
@@ -2026,32 +2092,35 @@ if 4 in state_list and not goto_disassembly:
     # Warm Up CTS - Direct control without notices
     print_status('info', f"CTS warm-up starting (~{cts_warmup_wait//60} min)")
 
+    _warm_started = False
     if cryo_auto_mode:
         # Automatic CTS Warm-up - direct control
-        if cryo.cryo_warmgas(waitminutes=cts_warmup_wait//60):
-            print_status('success', "CTS warm-up completed")
+        if cryo.cryo_warmgas_start(waitminutes=cts_warmup_wait//60):
+            _warm_started = True
+            countdown_timer(
+                total_seconds=cts_warmup_wait,
+                message=f"CTS Warm-up (~{cts_warmup_wait//60} min)",
+                allow_skip=True
+            )
+            if cryo.cryo_warmgas_finish():
+                print_status('success', "CTS warm-up completed - CTS set to IDLE state")
+            else:
+                cts_fallback_to_manual("Set CTS to IDLE after warm-up")
         else:
-            print_status('error', "CTS warm-up failed")
+            cts_fallback_to_manual("Start CTS warm-up")
 
-        # Set to IDLE state
-        if cryo.cryo_create():
-            cryo.cryo_cmd(mode=b'1')  # Set to STATE 1 (IDLE)
-            cryo.cryo_close()
-            print_status('success', "CTS set to IDLE state")
-
-    else:
-        # Manual mode - minimal output, just wait timer
-        print_status('warning', "Manual mode: Set CTS to STATE 2 (Warm Gas)")
-
-        timer_count(
-            start_message=f"Warm-up timer ({cts_warmup_wait//60} min)",
-            exit_hint="'s' to stop",
-            end_message="Timer complete",
-            auto_exit_seconds=cts_warmup_wait,
-            exit_chars=['s', 'stop']
-        )
-
-        print_status('info', "Set CTS to STATE 1 (IDLE) when ready")
+    if not cryo_auto_mode:
+        # Manual mode (or auto failed above)
+        if not _warm_started:
+            confirm_cts_state("STATE 2 (Warm Gas)")
+            timer_count(
+                start_message=f"Warm-up timer ({cts_warmup_wait//60} min)",
+                exit_hint="'s' to stop",
+                end_message="Timer complete",
+                auto_exit_seconds=cts_warmup_wait,
+                exit_chars=['s', 'stop']
+            )
+        confirm_cts_state("STATE 1 (IDLE)")
 
 # ============================================================================
 ## PHASE 5: FINAL CHECKOUT
