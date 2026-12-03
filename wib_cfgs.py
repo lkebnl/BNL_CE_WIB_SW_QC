@@ -37,7 +37,9 @@ class WIB_CFGS(LLC, FE_ASIC_REG_MAPPING):
         self.vcd =  3.0
         self.vfe =  3.0
         self.vadc = 3.5
-        self.por=[True, True, True, True]
+        self.por=[1, 1, 1, 1]
+        self.por_retry = [0, 0, 0, 0]   # failed tries per FEMB in femb_power_com_on
+        self.por_msg = [[], [], [], []] # failure reasons per FEMB in femb_power_com_on
         self.por_bias_ilim = 0.2
         self.por_cd_ilim = 0.4
         self.por_adc_ilim = 1.9
@@ -318,7 +320,29 @@ class WIB_CFGS(LLC, FE_ASIC_REG_MAPPING):
                     vols[key] = vols[key] - vols['GND']
         return vols
 
+    def _por_fail(self, femb_id, fembs, msg):
+        """Mark a POR failure (only for FEMBs under test) and keep the reason."""
+        if femb_id in fembs:
+            self.por[femb_id] = 0
+            self.por_msg[femb_id].append(msg)
+            print("FEMB%d POR fail: %s" % (femb_id, msg))
+
+    def _por_chk_i(self, pwr_meas, fembs, step, rails):
+        """rails: list of (key tag, current limit, name)"""
+        for key in pwr_meas:
+            for tag, ilim, name in rails:
+                if (tag in key) and (pwr_meas[key] > ilim):
+                    femb_id = int(key[key.find("FEMB") + 4])
+                    self._por_fail(femb_id, fembs, "%s %s over-current %s=%.3f > %.3f A" % (step, name, key, pwr_meas[key], ilim))
+
+    def _por_chk_v(self, vols, femb_id, fembs, step, checks):
+        """checks: list of (vol key, low, high)"""
+        for key, lo, hi in checks:
+            if not ((vols[key] >= lo) and (vols[key] <= hi)):
+                self._por_fail(femb_id, fembs, "%s LDO %s=%.3f V out of [%.2f, %.2f]" % (step, key, vols[key], lo, hi))
+
     def femb_power_com_step1(self, fembs=[]):
+        pwr_meas = {}
         if len(fembs) > 0:
             self.all_femb_bias_ctrl(enable=1)
 
@@ -344,27 +368,22 @@ class WIB_CFGS(LLC, FE_ASIC_REG_MAPPING):
 
             time.sleep(2)
             pwr_meas = self.get_sensors()
-            for key in pwr_meas:
-                if "BIAS_I" in key:
-                    if pwr_meas[key] > self.por_bias_ilim:
-                        femb_id = int(key[key.find("FEMB") + 4])
-                        self.por[femb_id] = False
-                if "DC2DC1_I" in key:  # CD power rail
-                    if pwr_meas[key] > self.por_cd_ilim:
-                        femb_id = int(key[key.find("FEMB") + 4])
-                        self.por[femb_id] = False
+            self._por_chk_i(pwr_meas, fembs, "step1",
+                            [("BIAS_I", self.por_bias_ilim, "BIAS"),
+                             ("DC2DC1_I", self.por_cd_ilim, "CD")])
 
             vms_dict = self.wib_vol_mon(femb_ids=fembs)
             for femb_id in fembs:
                 vols = self.vol_cal(vms_dict, femb_id=femb_id)
-                cdldo1 = (vols['CDVDDA'] >= 1.1) and (vols['CDVDDA'] <= 1.2)
-                cdldo2 = (vols['CDVDDIO_HALF'] >= 2.2) and (vols['CDVDDIO_HALF'] <= 2.3)
-                if not cdldo1 & cdldo2:
-                    self.por[femb_id] = False
+                self._por_chk_v(vols, femb_id, fembs, "step1",
+                                [('CDVDDA', 1.1, 1.2),
+                                 ('CDVDDIO_HALF', 2.2, 2.3)])
                 pwr_meas["FEMB%d_LDO" % femb_id] = vols
-            return pwr_meas
+            print("step1 por = %s" % self.por)
+        return pwr_meas
 
     def femb_power_com_step2(self, fembs=[]):
+        pwr_meas = {}
         if len(fembs) > 0:
             for femb_id in fembs:
                 self.fembs_vol_set(vfe=1.0, vcd=self.vcd, vadc=1.0)
@@ -383,35 +402,29 @@ class WIB_CFGS(LLC, FE_ASIC_REG_MAPPING):
 
             time.sleep(2)
             pwr_meas = self.get_sensors()
-            for key in pwr_meas:
-                if "BIAS_I" in key:
-                    if pwr_meas[key] > self.por_bias_ilim:
-                        femb_id = int(key[key.find("FEMB") + 4])
-                        self.por[femb_id] = False
-                if "DC2DC1_I" in key:  # CD power rail
-                    if pwr_meas[key] > self.por_cd_ilim:
-                        femb_id = int(key[key.find("FEMB") + 4])
-                        self.por[femb_id] = False
-                if "DC2DC2_I" in key:  # ADC power rail
-                    if pwr_meas[key] > self.por_adc_ilim:
-                        femb_id = int(key[key.find("FEMB") + 4])
-                        self.por[femb_id] = False
+            self._por_chk_i(pwr_meas, fembs, "step2",
+                            [("BIAS_I", self.por_bias_ilim, "BIAS"),
+                             ("DC2DC1_I", self.por_cd_ilim, "CD"),
+                             ("DC2DC2_I", self.por_adc_ilim, "ADC")])
 
             vms_dict = self.wib_vol_mon(femb_ids=fembs)
             for femb_id in fembs:
                 vols = self.vol_cal(vms_dict, femb_id=femb_id)
-                cdldo1 = (vols['CDVDDA'] >= 1.1) and (vols['CDVDDA'] <= 1.2)
-                cdldo2 = (vols['CDVDDIO_HALF'] >= 2.2) and (vols['CDVDDIO_HALF'] <= 2.35)
-                adclldo1 = (vols['ADCLVDDD1P2'] >= 1.05) and (vols['ADCLVDDD1P2'] <= 1.2)
-                adclldo2 = (vols['ADCLP25V_HALF'] >= 2.2) and (vols['ADCLP25V_HALF'] <= 2.35)
-                adcrldo1 = (vols['ADCRVDDD1P2'] >= 1.05) and (vols['ADCRVDDD1P2'] <= 1.2)
-                adcrldo2 = (vols['ADCRP25V_HALF'] >= 2.2) and (vols['ADCRP25V_HALF'] <= 2.35)
-                if not (cdldo1 & cdldo2 & adclldo1 & adclldo2 & adcrldo1 & adcrldo2):
-                    self.por[femb_id] = False
+                self._por_chk_v(vols, femb_id, fembs, "step2",
+                                [('CDVDDA', 1.1, 1.2),
+                                 ('CDVDDIO_HALF', 2.2, 2.35),
+                                 ('ADCLVDDD1P2', 1.05, 1.2),
+                                 ('ADCLP25V_HALF', 2.2, 2.35),
+                                 ('ADCLP25V_1_HALF', 2.2, 2.35),
+                                 ('ADCRVDDD1P2', 1.05, 1.2),
+                                 ('ADCRP25V_HALF', 2.2, 2.35),
+                                 ('ADCRP25V_1_HALF', 2.2, 2.35)])
                 pwr_meas["FEMB%d_LDO" % femb_id] = vols
-            return pwr_meas
+            print("step2 por = %s" % self.por)
+        return pwr_meas
 
     def femb_power_com_step3(self, fembs=[]):
+        pwr_meas = {}
         if len(fembs) > 0:
             for femb_id in fembs:
                 self.fembs_vol_set(vfe=1.0, vcd=self.vcd, vadc=self.vadc)
@@ -429,58 +442,85 @@ class WIB_CFGS(LLC, FE_ASIC_REG_MAPPING):
 
             time.sleep(2)
             pwr_meas = self.get_sensors()
-            for key in pwr_meas:
-                if "BIAS_I" in key:
-                    if pwr_meas[key] > self.por_bias_ilim:
-                        femb_id = int(key[key.find("FEMB") + 4])
-                        self.por[femb_id] = False
-                if "DC2DC1_I" in key:  # CD power rail
-                    if pwr_meas[key] > self.por_cd_ilim:
-                        femb_id = int(key[key.find("FEMB") + 4])
-                        self.por[femb_id] = False
-                if "DC2DC2_I" in key:  # ADC power rail
-                    if pwr_meas[key] > self.por_adc_ilim:
-                        femb_id = int(key[key.find("FEMB") + 4])
-                        self.por[femb_id] = False
-                if "DC2DC0_I" in key:  # FE power rail
-                    if pwr_meas[key] > self.por_fe_ilim:
-                        femb_id = int(key[key.find("FEMB") + 4])
-                        self.por[femb_id] = False
+            self._por_chk_i(pwr_meas, fembs, "step3",
+                            [("BIAS_I", self.por_bias_ilim, "BIAS"),
+                             ("DC2DC1_I", self.por_cd_ilim, "CD"),
+                             ("DC2DC2_I", self.por_adc_ilim, "ADC"),
+                             ("DC2DC0_I", self.por_fe_ilim, "FE")])
 
             vms_dict = self.wib_vol_mon(femb_ids=fembs)
             for femb_id in fembs:
                 vols = self.vol_cal(vms_dict, femb_id=femb_id)
-                cdldo1 = (vols['CDVDDA'] >= 1.1) and (vols['CDVDDA'] <= 1.2)
-                cdldo2 = (vols['CDVDDIO_HALF'] >= 2.2) and (vols['CDVDDIO_HALF'] <= 2.35)
-                adclldo1 = (vols['ADCLVDDD1P2'] >= 1.05) and (vols['ADCLVDDD1P2'] <= 1.2)
-                adclldo2 = (vols['ADCLP25V_HALF'] >= 2.2) and (vols['ADCLP25V_HALF'] <= 2.35)
-                adcrldo1 = (vols['ADCRVDDD1P2'] >= 1.05) and (vols['ADCRVDDD1P2'] <= 1.2)
-                adcrldo2 = (vols['ADCRP25V_HALF'] >= 2.2) and (vols['ADCRP25V_HALF'] <= 2.35)
-                felldo = (vols['FELVDDP'] >= 1.75) and (vols['FELVDDP'] <= 1.95)
-                ferldo = (vols['FERVDDP'] >= 1.75) and (vols['FERVDDP'] <= 1.95)
-                if not (cdldo1 & cdldo2 & adclldo1 & adclldo2 & adcrldo1 & adcrldo2 & felldo & ferldo):
-                    self.por[femb_id] = False
+                self._por_chk_v(vols, femb_id, fembs, "step3",
+                                [('CDVDDA', 1.1, 1.2),
+                                 ('CDVDDIO_HALF', 2.2, 2.35),
+                                 ('ADCLVDDD1P2', 1.05, 1.2),
+                                 ('ADCLP25V_HALF', 2.2, 2.35),
+                                 ('ADCLP25V_1_HALF', 2.2, 2.35),
+                                 ('ADCRVDDD1P2', 1.05, 1.2),
+                                 ('ADCRP25V_HALF', 2.2, 2.35),
+                                 ('ADCRP25V_1_HALF', 2.2, 2.35),
+                                 ('FELVDDP', 1.75, 1.95),
+                                 ('FERVDDP', 1.75, 1.95)])
                 pwr_meas["FEMB%d_LDO" % femb_id] = vols
-            return pwr_meas
+            print("step3 por = %s" % self.por)
+        return pwr_meas
 
-    def femb_power_com_on(self, fembs=[]):
-        print("Power up COLDATA")
-        pwr_meas = self.femb_power_com_step1(fembs)
-        # input('is current up 31?')
-        print(f'step1 test {fembs}')
-        if False in self.por:
-            self.femb_power_com_off(fembs=[])
-        # input('is current up 32?')
-        print("Power up ColdADC")
-        pwr_meas = self.femb_power_com_step2(fembs)
-        # input('is current up 33?')
-        if False in self.por:
-            self.femb_power_com_off(fembs=[])
-        print("Power up LArASIC 34")
-        pwr_meas = self.femb_power_com_step3(fembs)
-        # input('is current up 35?')
-        if False in self.por:
-            self.femb_power_com_off(fembs=[])
+    def femb_power_com_on(self, fembs=[], max_retry=3, off_wait=2):
+        """Power up step by step: step1 COLDATA -> step2 ColdADC -> step3 LArASIC.
+        A step fails for a FEMB on over-current or LDO out of range.
+        On a failure at step k (and step k still has retries left):
+            all 4 FEMBs fully off -> wait off_wait s -> all FEMBs under test restart from step1.
+            A failure of step j during the restart uses the retry count of step j.
+        Each step has its own retry count: 1 + max_retry tries (default 4).
+        When step k has no retries left: only the failing FEMBs are powered off, the others go on.
+        Result: self.por[i] (1 ok / 0 fail, last try decides; FEMBs not under test stay 1),
+                self.por_retry[i] (number of failed tries of FEMB i),
+                self.por_msg[i] (failure reasons of FEMB i).
+        The caller's fembs list is not changed. Returns the last step's pwr_meas ({} if all FEMBs failed)."""
+        steps = ((self.femb_power_com_step1, "COLDATA"),
+                 (self.femb_power_com_step2, "ColdADC"),
+                 (self.femb_power_com_step3, "LArASIC"))
+        fembs = sorted(set(fembs))          # own copy, the caller's list is not changed
+        self.por = [1, 1, 1, 1]
+        self.por_retry = [0, 0, 0, 0]
+        self.por_msg = [[], [], [], []]
+        cnt = [0, 0, 0]
+        pwr_meas = {}
+
+        k = 0
+        while (k < 3) and (len(fembs) > 0):
+            for i in fembs:                 # only the last try decides
+                self.por[i] = 1
+            step_fn, name = steps[k]
+            print("Power up %s (step%d, retry %d/%d)" % (name, k + 1, cnt[k], max_retry))
+            pwr_meas = step_fn(fembs)
+            bad = [i for i in fembs if self.por[i] == 0]
+            if len(bad) == 0:
+                k = k + 1
+            elif cnt[k] < max_retry:
+                cnt[k] = cnt[k] + 1
+                for i in bad:
+                    self.por_retry[i] = self.por_retry[i] + 1
+                print("step%d failed on FEMB%s, power off all FEMBs, wait %gs, restart from step1 (step%d retry %d/%d)"
+                      % (k + 1, bad, off_wait, k + 1, cnt[k], max_retry))
+                self.femb_power_com_off(fembs=[0, 1, 2, 3])
+                time.sleep(off_wait)
+                k = 0
+            else:
+                print("step%d failed on FEMB%s, no retry left" % (k + 1, bad))
+                for i in bad:
+                    self.por_retry[i] = self.por_retry[i] + 1
+                    self.femb_power_com_off(fembs=[i])
+                    fembs.remove(i)
+                    print("FEMB#%d off" % i)
+                k = k + 1
+
+        if len(fembs) == 0:
+            self.all_femb_bias_ctrl(enable=0)
+            print("All FEMBs failed at power-up, BIAS off")
+            pwr_meas = {}
+        print("femb_power_com_on done: por = %s, por_retry = %s" % (self.por, self.por_retry))
         return pwr_meas
 
     def femb_power_com_off(self, fembs=[]):
@@ -1488,7 +1528,6 @@ class WIB_CFGS(LLC, FE_ASIC_REG_MAPPING):
         vols = [0x01, 0x03, 0x09, 0x0b, 0x11, 0x13, 0x19, 0x1b, 0x1d, 0x1f]
         vms_dict = {}
         for volcs in range(len(vms)):
-            print(f"Monitor Power Rail of {vms[volcs]}")
             for femb_id in femb_ids:
                 if "GND" in vms[volcs]:
                     self.femb_cd_gpio(femb_id=femb_id, cd1_0x26=0x02, cd1_0x27=0x1f, cd2_0x26=0x00, cd2_0x27=0x1f)
@@ -1506,6 +1545,7 @@ class WIB_CFGS(LLC, FE_ASIC_REG_MAPPING):
                 adcs = self.wib_mon_adcs()
                 adcss.append(adcs)
             vms_dict[f"{vms[volcs]}"] = adcss
+            print(f"Monitor Power Rail of {vms[volcs]}: {adcss[0]}")
         for femb_id in femb_ids:
             self.femb_cd_gpio(femb_id=femb_id, cd1_0x26=0x00, cd1_0x27=0x1f, cd2_0x26=00, cd2_0x27=0x1f)
         return vms_dict

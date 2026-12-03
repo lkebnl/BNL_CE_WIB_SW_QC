@@ -126,6 +126,19 @@ Specific tasks and fembs can be specified uisng ``-t`` and ``-n`` flags.
 ## Change Log (QC analysis / report)
 Newest first. Read this section to recall what was changed and why.
 
+### 2026-12-02 (wib_cfgs.py, FEMB power-up with retry)
+- `wib_cfgs.py` replaced by the WIB 192.168.121.123 version (backup + diff in `WIB_192.168.121.123_20261202_power/`).
+  `femb_power_com_on(fembs, max_retry=3, off_wait=2)`: step1 COLDATA -> step2 ColdADC -> step3 LArASIC. On a failure
+  (over-current or LDO out of window) all 4 FEMBs go off, wait 2 s, restart from step1; each step has its own retry count
+  (1 + 3 tries). When a step has no retry left, only the failing FEMB is turned off and the others go on; all failed ->
+  BIAS off, returns {}. Before, a failure called `femb_power_com_off(fembs=[])`, which turned nothing off.
+- New helpers `_por_fail` / `_por_chk_i` / `_por_chk_v`; results in `self.por` (1/0), `self.por_retry`, `self.por_msg`.
+  step2/step3 now also check `ADCLP25V_1_HALF` / `ADCRP25V_1_HALF` (2.2-2.35 V). `wib_vol_mon()` prints each value.
+- Simulated test (stubbed hardware): all ok / one FEMB fails twice then passes / one FEMB always fails (only it is off) /
+  all fail -> as above. Not yet run on hardware from this repo.
+- Open: callers (`top_femb_powering.py`, `QC_runs.py`, ...) do not read `por` / `por_msg` yet;
+  `CRP_Patch_Panel_QC/wib_cfgs.py` still has the old logic; commit the change on the WIB too.
+
 ### 2026-12-01 (CRP_Patch_Panel_QC, not in git yet)
 - CTS link failure -> manual fallback. `cts_cryo_uart.py`: choosing "Take over manually" now returns at once (no extra 5 retries
   / second question). Order is always: 5 auto retries (10 s apart) -> email + 6-step instructions -> "fixed? (y/n)".
