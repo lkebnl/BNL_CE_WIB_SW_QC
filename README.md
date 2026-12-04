@@ -126,13 +126,20 @@ Specific tasks and fembs can be specified uisng ``-t`` and ``-n`` flags.
 ## Change Log (QC analysis / report)
 Newest first. Read this section to recall what was changed and why.
 
+### 2026-12-04 (site ID key: karTest_Site -> Test_Site)
+- `init_setup.csv` (and `CRP_Patch_Panel_QC/init_setup.csv`) in the v2.0-CTS2025 release use the key `Test_Site`, but the code
+  still read only `karTest_Site`, so the site ID fell back to an old `femb_info.csv` value or `BNL` (emails: `CTS`).
+- Fixed: `CTS_FEMB_QC_top.py`, `cts_cryo_uart.py`, `CRP_Patch_Panel_QC/CTS_Patch_Panel_top.py`,
+  `CRP_Patch_Panel_QC/cts_cryo_uart.py`, `CRP_Patch_Panel_QC/cts_ssh_FEMB.py` read `Test_Site` first, then `karTest_Site`.
+  `SITE_CONFIG_GUIDE.md` updated. Open: the fix is after tag v2.0-CTS2025 (7e63445); move the tag or add a new one.
+
 ### 2026-12-04 (SITE_CONFIG_GUIDE.md, test site configuration)
 - New `SITE_CONFIG_GUIDE.md`: lists the site-local settings (`init_setup.csv` keys, CTS serial port in
   `cts_cryo_uart.py`, WIB IP / WIB path in `cts_ssh_FEMB.py`, `ssh_key/Item12_copy_ssh.py`, `create_shortcuts.ps1`),
   runtime files that are not copied between sites, Rigol PSU setup, and a backup -> pull -> restore update procedure.
 - No code change. Note: `Rigol_PS_for_WIB` in `init_setup.csv` is not read by the code.
 - Added section 0 for release v2.0-CTS2025 (tag on `CTS_2025`, commit ee89bf2): what changed since `CTS_FEMB_QC`, install and
-  upgrade steps; the update steps now use `git checkout v2.0-CTS2025`. The guide was written after the tag, so it is not in that release.
+  upgrade steps; the update steps now use `git checkout v2.0-CTS2025`. The tag was later moved to 7e63445, which includes the guide.
 
 ### 2026-12-02 (wib_cfgs.py, FEMB power-up with retry)
 - `wib_cfgs.py` replaced by the WIB 192.168.121.123 version (backup + diff in `WIB_192.168.121.123_20261202_power/`).

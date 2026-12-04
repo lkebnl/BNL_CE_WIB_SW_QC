@@ -137,7 +137,7 @@ class cryobox:
                         _cfg[_k.strip()] = _v.strip()
             return {'sender': _cfg['Email_Sender'], 'password': _cfg['Email_Password'],
                     'receiver': _cfg['email_receiver'],
-                    'test_site': _cfg.get('karTest_Site', _cfg.get('test_site', 'CTS'))}
+                    'test_site': _cfg.get('Test_Site', _cfg.get('karTest_Site', _cfg.get('test_site', 'CTS')))}
         except Exception:
             return None
 

@@ -62,7 +62,7 @@ def email_crp_report(report_dir, passed, failed_slots, tmp, savename, email_info
 
         result_str = "PASS" if passed else "FAIL (slot {})".format(', '.join(failed_slots))
         body = (f"CRP Patch Panel checkout completed\n\n"
-                f"Test Site: {_csv_data.get('karTest_Site', _csv_data.get('test_site', 'N/A'))}\n"
+                f"Test Site: {_csv_data.get('Test_Site', _csv_data.get('karTest_Site', _csv_data.get('test_site', 'N/A')))}\n"
                 f"Temperature: {tmp}\n"
                 f"Board(s): {savename.strip('_')}\n"
                 f"Result: {result_str}\n"

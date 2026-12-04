@@ -811,7 +811,9 @@ Script: {MAIN_SCRIPT}
             csv_data['SLOT1'] = ' ' if femb_id_1 == 'EMPTY' else femb_id_1
         csv_data['SLOT2'] = ' ' if femb_id_2 == 'EMPTY' else femb_id_2
         csv_data['SLOT3'] = ' ' if femb_id_3 == 'EMPTY' else femb_id_3
-        if 'karTest_Site' in csv_data:
+        if 'Test_Site' in csv_data:            # init_setup.csv site ID (v2.0-CTS2025+)
+            csv_data['test_site'] = csv_data['Test_Site']
+        elif 'karTest_Site' in csv_data:       # old init_setup.csv key name
             csv_data['test_site'] = csv_data['karTest_Site']
         elif 'test_site' not in csv_data:
             csv_data['test_site'] = 'BNL'

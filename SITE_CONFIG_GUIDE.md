@@ -13,19 +13,21 @@ and, where noted, to the CRP patch-panel flow in `CRP_Patch_Panel_QC/`.
 | | |
 |---|---|
 | Release | **v2.0-CTS2025** — https://github.com/lkebnl/BNL_CE_WIB_SW_QC/releases/tag/v2.0-CTS2025 |
-| Tag / branch / commit | `v2.0-CTS2025` on branch `CTS_2025`, commit `ee89bf2` ("correct powering logic") |
-| Published | 2026-12-03 |
+| Tag / branch / commit | `v2.0-CTS2025` on branch `CTS_2025`, commit `7e63445` ("correct init item", 2026-12-04) |
+| Published | 2026-12-03 (tag moved to `7e63445` on 2026-12-04) |
 | Previous release | `CTS_FEMB_QC` (commit `b3439ce`, 2026-05-01) |
 | Full changelog | https://github.com/lkebnl/BNL_CE_WIB_SW_QC/compare/CTS_FEMB_QC...v2.0-CTS2025 |
 
-Main changes since `CTS_FEMB_QC` (9 commits): RMS / noise improvements, item 6 analysis update,
+Main changes since `CTS_FEMB_QC` (10 commits): RMS / noise improvements, item 6 analysis update,
 CRP patch-panel flow integrated (`CRP_Patch_Panel_QC/`), corrected CTS control logic
-(`cts_cryo_uart.py`), and corrected FEMB powering logic.
+(`cts_cryo_uart.py`), corrected FEMB powering logic,
+site ID key renamed to `Test_Site` in `init_setup.csv`, and this guide added.
 
 **Site settings when moving from `CTS_FEMB_QC` to `v2.0-CTS2025`:**
 
-- `init_setup.csv`: **same keys** in both releases. Only BNL's own values changed (`PS_Mode`,
-  `email_receiver`, `Shifter_Log_URL`). **Keep your own file.** No new keys need to be added.
+- `init_setup.csv`: one key renamed: the first line `karTest_Site` is now **`Test_Site`**. All other keys are the same;
+  only BNL's own values changed (`PS_Mode`, `email_receiver`, `Shifter_Log_URL`). **Keep your own file** and
+  rename its first key to `Test_Site`. The code reads `Test_Site` first and still accepts `karTest_Site`.
 - `cts_cryo_uart.py`: heavily rewritten, but the CTS serial port is still set in the same place
   (`CTS_PORT_LINUX` / `CTS_PORT_WINDOWS`, lines 17-20). Re-enter your port in the new file.
 - WIB IP (`192.168.121.123`) and WIB-side path are unchanged.
@@ -62,7 +64,7 @@ Format: one `key,value` per line. Keep the key names exactly as shown.
 
 | Key | Meaning | Example (BNL_CTS_01) |
 |---|---|---|
-| `karTest_Site` | Test-stand ID, used in folder names, reports and emails. **Keep the key spelled `karTest_Site`** — the code reads this exact name. | `BNL_CTS_01` |
+| `Test_Site` | Test-stand ID, used in folder names, reports and emails. Older site files may use the old name `karTest_Site`; the code still accepts it, but please rename it to `Test_Site`. | `BNL_CTS_01` |
 | `Tech_site_email` | Site contact email | `xxx@bnl.gov` |
 | `Tech_Coordinator` | Site contact name | `LKE` |
 | `QC_data_root_folder` | Local root folder for data and reports | `/mnt/data/` |

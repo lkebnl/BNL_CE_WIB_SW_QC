@@ -1102,7 +1102,9 @@ if 1 in state_list:
         csv_data['SLOT2'] = ' '
     if 'SLOT3' not in csv_data:
         csv_data['SLOT3'] = ' '
-    if 'karTest_Site' in csv_data:
+    if 'Test_Site' in csv_data:            # init_setup.csv site ID (v2.0-CTS2025+)
+        csv_data['test_site'] = csv_data['Test_Site']
+    elif 'karTest_Site' in csv_data:       # old init_setup.csv key name
         csv_data['test_site'] = csv_data['karTest_Site']
     elif 'test_site' not in csv_data:
         csv_data['test_site'] = 'BNL'
