@@ -126,6 +126,14 @@ Specific tasks and fembs can be specified uisng ``-t`` and ``-n`` flags.
 ## Change Log (QC analysis / report)
 Newest first. Read this section to recall what was changed and why.
 
+### 2026-12-04 (SITE_CONFIG_GUIDE.md, test site configuration)
+- New `SITE_CONFIG_GUIDE.md`: lists the site-local settings (`init_setup.csv` keys, CTS serial port in
+  `cts_cryo_uart.py`, WIB IP / WIB path in `cts_ssh_FEMB.py`, `ssh_key/Item12_copy_ssh.py`, `create_shortcuts.ps1`),
+  runtime files that are not copied between sites, Rigol PSU setup, and a backup -> pull -> restore update procedure.
+- No code change. Note: `Rigol_PS_for_WIB` in `init_setup.csv` is not read by the code.
+- Added section 0 for release v2.0-CTS2025 (tag on `CTS_2025`, commit ee89bf2): what changed since `CTS_FEMB_QC`, install and
+  upgrade steps; the update steps now use `git checkout v2.0-CTS2025`. The guide was written after the tag, so it is not in that release.
+
 ### 2026-12-02 (wib_cfgs.py, FEMB power-up with retry)
 - `wib_cfgs.py` replaced by the WIB 192.168.121.123 version (backup + diff in `WIB_192.168.121.123_20261202_power/`).
   `femb_power_com_on(fembs, max_retry=3, off_wait=2)`: step1 COLDATA -> step2 ColdADC -> step3 LArASIC. On a failure

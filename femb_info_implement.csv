@@ -1,10 +1,10 @@
 ﻿QC_data_root_folder,/mnt/data/
 tester,lke
-SLOT0,BNL_FEMB_IO-1865-1L_00632
-SLOT1,BNL_FEMB_IO-1865-1L_01524
+SLOT0,BNL_FEMB_IO-1826-1L_00003
+SLOT1,BNL_FEMB_IO-1826-1L_00031
 SLOT2,
 SLOT3,
 test_site,BNL_CTS_01
 toy_TPC,y
-comment,"Bottom_HWDB=https://dbweb2.fnal.gov:8443/cdb/view/component/D08120100010-00027,Bottom_CE=VD-10002,Bottom_Cover=0002,Bottom_FEMB=BNL_FEMB_IO-1865-1L_00632,Top_HWDB=https://dbweb2.fnal.gov:8443/cdb/view/component/D08120100010-00028,Top_CE=VD-10001,Top_Cover=0001,Top_FEMB=BNL_FEMB_IO-1865-1L_01524"
+comment,"Bottom_HWDB=https://dbweb0.fnal.gov/cdb/view/component/D08101100031-00022,Bottom_CE=HD-0036,Bottom_Cover=0119,Bottom_FEMB=BNL_FEMB_IO-1826-1L_00003,Top_HWDB=https://dbweb0.fnal.gov/cdb/view/component/D08101100031-00010,Top_CE=HD-1005,Top_Cover=0005,Top_FEMB=BNL_FEMB_IO-1826-1L_00031"
 top_path,/mnt/data/
